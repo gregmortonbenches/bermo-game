@@ -218,3 +218,9 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Daylight bounce and zebra zigzags (2026-11-28, play-test round 26)
 - By day the hemisphere light's ground colour is now a pale bounce colour (most with a low winter sun), so shaded brick, parked cars and trunks read instead of going near black. Night and flat ground are unchanged.
 - Zebra zigzags (and the solid white line by dual-carriageway central reservations) were painted with the dashed 'line' material, which broke them into fragments. They use the solid pale paint now, and zigzags follow the road round bends.
+
+## Lawn seams, bare trees and Bell's (2026-11-29, play-test round 27)
+- Grass and lawn triangles are grown by about 9 cm about their incentre (on their own plane), so pieces that meet edge to edge no longer leave hairline gaps showing paving (`lap` argument of `drape()`).
+- Bare winter trees with dark bark are lifted to brown instead of black.
+- Bell's: two neighbours having breakfast, warm bulb strings on two posts, a lit hatch (bulbs use the Christmas-light material, so they brighten at night).
+- Noticed, not fixed: a diamond of ground about 2 m across pokes through the grass near the Southwark Park lake bank (about [2735, 1987]).

@@ -156,13 +156,18 @@ function mesh(G,mat,shadow=true,recv=true){if(!G.p.length)return null;const g=ne
 /* ground decals (grass, water, paths, roads and markings) must follow the same terrain as the ground: it only lifts vertices, so a big flat triangle sank under it wherever the land rose between its corners (the park lake vanished). Split any triangle that strays more than its layer tolerance from the terrain. */
 /* per layer: [how far a decal may sink below the terrain, how far it may float above it], in metres; lower layers are held tight so they never poke through the ones on top */
 const DTOL={ao:[.02,.06],lawn:[.011,.024],grass:[.015,.014],plaza:[.019,.02],pond:[.008,.05],path:[.013,.07],cyc:[.018,.07],cycp:[.018,.07],road:[.022,.07],cobble:[.022,.07],quay:[.12,.8]};
-function drape(G,[dn,up]){if(!TERR.has)return G;const O=GB(),P=F32(G.p),N=F32(G.n),U=F32(G.u),C=F32(G.c);
+function drape(G,[dn,up],lap){if(!TERR.has)return G;const O=GB(),P=F32(G.p),N=F32(G.n),U=F32(G.u),C=F32(G.c);
   const V=i=>[P[i*3],P[i*3+1],P[i*3+2],N[i*3],N[i*3+1],N[i*3+2],U[i*2],U[i*2+1],C[i*3],C[i*3+1],C[i*3+2],TH(P[i*3],P[i*3+2])];
   const put=v=>{O.p.push(v[0],v[1],v[2]);O.n.push(v[3],v[4],v[5]);O.u.push(v[6],v[7]);O.c.push(v[8],v[9],v[10])};
   const cut=(a,b,c,d)=>{const ab=hyp(b[0]-a[0],b[2]-a[2]),bc=hyp(c[0]-b[0],c[2]-b[2]),ca=hyp(a[0]-c[0],a[2]-c[2]),L=Math.max(ab,bc,ca);
     if(L>2.5&&d<24){const n=Math.min(10,Math.max(2,Math.ceil(L/3)));let bad=false;/* below 5 m, only keep splitting where the miss is still large (steep banks) */const k=L>5?1:0;for(let i=0;i<=n&&!bad;i++)for(let j=0;j<=n-i;j++){const s=i/n,t=j/n,r=1-s-t;const e=TH(a[0]*r+b[0]*s+c[0]*t,a[2]*r+b[2]*s+c[2]*t)-(a[11]*r+b[11]*s+c[11]*t);if(k?e>dn||-e>up:e>.2){bad=true;break}}
       if(bad){if(bc===L){const t=a;a=b;b=c;c=t}else if(ca===L){const t=c;c=b;b=a;a=t}/* a-b is now the longest side */const m=a.map((x,k)=>(x+b[k])/2);m[11]=TH(m[0],m[2]);cut(a,m,c,d+1);cut(m,b,c,d+1);return}}
-    put(a);put(b);put(c)};
+    if(!lap){put(a);put(b);put(c);return}
+    /* grass pieces that meet edge to edge can differ in height by a centimetre, leaving a hairline where the paving showed through: grow each triangle a little about its incentre so neighbours overlap (same world-mapped texture, so the overlap can't be seen) */
+    const per=ab+bc+ca,I=[0,2].map(k=>(a[k]*bc+b[k]*ca+c[k]*ab)/per),r=Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))/(per||1);
+    /* the grown corners stay on the triangle's own plane (after the terrain lift), so no height changes anywhere */
+    const ex=b[0]-a[0],ez=b[2]-a[2],fx=c[0]-a[0],fz=c[2]-a[2],det=ex*fz-ez*fx,h=v=>v[1]+v[11],e=h(b)-h(a),f=h(c)-h(a),sx=Math.abs(det)>1e-4?(e*fz-ez*f)/det:0,sz=Math.abs(det)>1e-4?(ex*f-e*fx)/det:0;
+    for(const v of [a,b,c]){const dx=v[0]-I[0],dz=v[2]-I[1],l=hyp(dx,dz)||1,g=Math.min(lap*l/(r||1e-6),lap*2)/l,w=v.slice();w[0]+=dx*g;w[2]+=dz*g;w[1]=h(v)+cl((sx*dx+sz*dz)*g,-.02,.02)-TH(w[0],w[2]);w[6]+=dx*g/4;w[7]+=dz*g/4;/* grass uv is x/4, z/4 */put(w)}};
   for(let i=0,n=G.p.length/3;i<n;i+=3)cut(V(i),V(i+1),V(i+2),0);return O}
 const pl2=f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i]*K,f[i+1]*K]);return o};
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
@@ -355,7 +360,7 @@ function build(WD){
     VD.deck.forEach((d,i)=>{const P=pl2(d),Hs=(VD.deckHoles[i]||[]).map(pl2);flatH(bk('under',P[0][0],P[0][1]),P,Hs,VH-.04,4,true)});
     for(const P of UND){flatH(bk('under',P[0][0],P[0][1]),P,[],VH-.7,4,true);let cx=0,cz=0;for(const p of P){cx+=p[0];cz+=p[1]}cx/=P.length;cz/=P.length;addBox(VV,1.2,.08,.3,cx,VH-.76,cz,'#fff6d8')}
     scene.add(vmesh(VV))}
-  for(const k in buckets){const [m]=k.split('|');const mat=m[0]=='w'&&WM[m.slice(1)]?WM[m.slice(1)]:MAT[m];const flatm=['ao','cyc','cycp','buslane','bike','bus','cobble','grass','lawn','play','plaza','water','pond','quay','path','road','kerb','line','red','yel'].includes(m);let gb=buckets[k];if(flatm&&m!='water'){const n0=gb.p.length/3;gb=drape(gb,DTOL[m]||[.016,.05]);const d=R3DBG.drape||(R3DBG.drape={});d[m]=(d[m]||[0,0]);d[m][0]+=n0;d[m][1]+=gb.p.length/3}if(!flatm&&mat&&mat.isMeshLambertMaterial){mat.defines=Object.assign(mat.defines||{},{FOOT:''})}const ms=mesh(gb,mat,!flatm);if(m=='ao'&&ms)ms.renderOrder=3;if(m=='path'||m=='cycp'||m=='cyc'){ms.renderOrder=m=='path'?1:2;mat.depthWrite=false}/* footpaths and cycle tracks overlap in nearly the same plane: draw them in a fixed order (path, then cycle track) instead of letting the depth buffer pick, which flickered on phones */if(m=='water'||m=='pond')(WATERM=WATERM||[]).push(ms)}
+  for(const k in buckets){const [m]=k.split('|');const mat=m[0]=='w'&&WM[m.slice(1)]?WM[m.slice(1)]:MAT[m];const flatm=['ao','cyc','cycp','buslane','bike','bus','cobble','grass','lawn','play','plaza','water','pond','quay','path','road','kerb','line','red','yel'].includes(m);let gb=buckets[k];if(flatm&&m!='water'){const n0=gb.p.length/3;gb=drape(gb,DTOL[m]||[.016,.05],m=='grass'||m=='lawn'?.09:0);const d=R3DBG.drape||(R3DBG.drape={});d[m]=(d[m]||[0,0]);d[m][0]+=n0;d[m][1]+=gb.p.length/3}if(!flatm&&mat&&mat.isMeshLambertMaterial){mat.defines=Object.assign(mat.defines||{},{FOOT:''})}const ms=mesh(gb,mat,!flatm);if(m=='ao'&&ms)ms.renderOrder=3;if(m=='path'||m=='cycp'||m=='cyc'){ms.renderOrder=m=='path'?1:2;mat.depthWrite=false}/* footpaths and cycle tracks overlap in nearly the same plane: draw them in a fixed order (path, then cycle track) instead of letting the depth buffer pick, which flickered on phones */if(m=='water'||m=='pond')(WATERM=WATERM||[]).push(ms)}
   // trees, instanced per area so off-screen groups are skipped
   {const kx=BELLK.x,ky=BELLK.y,trees=WD.trees.filter(t=>!FB[(t[1]|0)*W+(t[0]|0)]&&!onRoadPx(t[0],t[1])&&hyp(t[0]-kx,t[1]-ky)>9),groups={};for(const t of trees){const k=tile(t[0]*K,t[1]*K);(groups[k]=groups[k]||[]).push(t)}
    // estate squares: a tree in a concrete planter in the middle of big bare paved spaces between blocks (open ground well clear of roads, buildings, lawns and existing trees). Own groups and own PRNG so the shared random stream (and so every other tree, blind and window) is unchanged
@@ -387,8 +392,8 @@ function build(WD){
      const cnt=f=>Math.max(1,L.filter(f).length),trunk=new THREE.InstancedMesh(tg,tm,L.length),ico=new THREE.InstancedMesh(cg,cm,cnt(o=>!o.bare&&o.sp[0]=='ico')),cone=new THREE.InstancedMesh(kg,cm,cnt(o=>!o.bare&&o.sp[0]=='cone')),br=new THREE.InstancedMesh(bg,tm,cnt(o=>o.bare));
      let ni=0,nc=0,nb=0;
      L.forEach(({t,sp,bare},i)=>{const s=.8+rr()*.5,x=t[0]*K,z=t[1]*K,[shape,sx,sy,th,tr,bark,su,au,,bl]=sp,cy=th*s+2.4*sy*s*.72;
-       mm.compose(v.set(x,(th*s+2.4*sy*s*.45)/2,z),q.identity(),sv.set(tr*s,(th*s+2.4*sy*s*.45)/3,tr*s));trunk.setMatrixAt(i,mm);trunk.setColorAt(i,cc.set(bark).offsetHSL(0,0,(rr()-.5)*.06));
-       if(bare){mm.compose(v.set(x,th*s*.92,z),q.setFromEuler(e.set(0,rr()*6,0)),sv.set(sx*s*1.1,sy*s*1.2,sx*s*1.1));br.setMatrixAt(nb,mm);br.setColorAt(nb++,cc.set(bark).offsetHSL(0,0,-.08));return}
+       mm.compose(v.set(x,(th*s+2.4*sy*s*.45)/2,z),q.identity(),sv.set(tr*s,(th*s+2.4*sy*s*.45)/3,tr*s));trunk.setMatrixAt(i,mm);cc.set(bark);const dk=cc.r*.3+cc.g*.6+cc.b*.1<.2;trunk.setColorAt(i,cc.offsetHSL(0,0,(rr()-.5)*.06+(bare&&dk?.035:0)));/* dark bare winter wood a shade lighter, so it reads as brown, not black */
+       if(bare){mm.compose(v.set(x,th*s*.92,z),q.setFromEuler(e.set(0,rr()*6,0)),sv.set(sx*s*1.1,sy*s*1.2,sx*s*1.1));br.setMatrixAt(nb,mm);br.setColorAt(nb++,cc.set(bark).offsetHSL(0,0,dk?.02:-.08));return}
        const hsl=season=='sp'&&bl&&rr()<.85?bl:season=='au'&&au&&rr()<Math.min(.82,ap*1.3)?au:su,col=cc.setHSL(hsl[0]+(rr()-.5)*.06,cl(hsl[1]*.88+(rr()-.5)*.14,0,1),cl(hsl[2]+(rr()-.5)*.13,0,1));
        if(shape=='cone'){mm.compose(v.set(x,3.5*s+th,z),q.identity(),sv.set(s,s,s));cone.setMatrixAt(nc,mm);cone.setColorAt(nc++,col)}
        else{/* rotate the crown first, then stretch it, so tall narrow crowns (poplars, hornbeams) stay upright instead of leaning */mm.makeRotationFromEuler(e.set(rr()*.4,rr()*6,rr()*.4));mm.premultiply(m2.makeScale(sx*s*(1+rr()*.15),sy*s*(1+rr()*.15),sx*s*(1+rr()*.15)));mm.setPosition(x,cy,z);ico.setMatrixAt(ni,mm);ico.setColorAt(ni++,col)}});
@@ -739,6 +744,18 @@ function build(WD){
    for(const [u,v,tc] of [[4.0,-1.2,'#e05a6a'],[4.4,1.0,'#e8e2d8'],[5.8,-.2,'#e05a6a']]){const [x,z]=Lp(u,v);addCyl(V,.38,.04,x,.74,z,tc);addBox(V,.06,.72,.06,x,.36,z,'#9a9aa0');
      for(const [du,dv,cc] of [[.55,0,'#3a7ad8'],[-.55,0,'#8ad8c0'],[0,.6,'#3a7ad8']]){const [qx,qz]=Lp(u+du,v+dv);addBox(V,.38,.05,.38,qx,.45,qz,cc);addBox(V,.38,.4,.05,qx+fx*du*.35+sx*dv*.35,.68,qz+fz*du*.35+sz*dv*.35,cc,Math.atan2(-(du?sz:fz),du?sx:fx));for(const [a,b] of [[.15,.15],[-.15,-.15],[.15,-.15],[-.15,.15]])addBox(V,.03,.45,.03,qx+a,.22,qz+b,cc)}}
    for(const v of [-2.2,2.2]){const [x,z]=Lp(1.2,v);addCyl(V,.25,.4,x,.2,z,'#b0603a');addBox(V,.4,.4,.4,x,.55,z,'#4a8a3a')}
+   /* two neighbours having breakfast on the chairs either side of the tables */
+   for(const [u,v,f,top,legs,skin,hair] of [[4.55,-1.2,-1,'#c8553a','#2e3a52','#b07850','#201810'],[3.85,1.0,1,'#e2b13c','#4a4440','#f0c8a0','#6a4028']]){
+     for(const s of [-.1,.1]){bx(.13,.14,.42,u+f*.14,.54,v+s,legs);bx(.12,.5,.13,u+f*.32,.25,v+s,legs);bx(.13,.07,.2,u+f*.36,.04,v+s,'#222228');bx(.09,.1,.34,u+f*.13,.88,v+s*2.5,top)}
+     bx(.38,.56,.22,u-f*.04,.86,v,top);bx(.22,.24,.22,u-f*.01,1.29,v,skin);bx(.24,.09,.24,u-f*.03,1.45,v,hair);bx(.09,.11,.09,u+f*.36,.82,v+.08,'#f4f0e8')}
+   /* strings of warm bulbs from the awning out over the tables, on two slim posts */
+   {const LV=VB(),lb=(w,h,d,u,y,v,c)=>{const [x,z]=Lp(u,v);addBox(LV,w,h,d,x,y,z,c,ry)};
+     for(const v of [-3.7,3.7]){bx(.07,3.15,.07,6.5,1.575,v,'#163e40')}
+     for(const [u0,v0,y0,u1,v1,y1] of [[2.75,-2.2,2.74,6.5,-3.7,3.12],[2.75,2.2,2.74,6.5,3.7,3.12],[6.5,-3.7,3.12,6.5,3.7,3.12]]){const n=Math.round(hyp(u1-u0,v1-v0)/.36);
+       for(let k=0;k<=n;k++){const t=k/n,y=y0+(y1-y0)*t-Math.sin(t*PI)*.2;lb(.085,.085,.085,u0+(u1-u0)*t,y,v0+(v1-v0)*t,'#ffd27a')}
+       for(let k=0;k<12;k++){const t=(k+.5)/12,y=y0+(y1-y0)*t-Math.sin(t*PI)*.2+.06,du=u1-u0,dv=v1-v0,[x,z]=Lp(u0+du*t,v0+dv*t);addBox(V,.015,.015,hyp(du,dv)/12+.02,x,y,z,'#2a2a2e',Math.atan2(du*fx+dv*sx,du*fz+dv*sz))}}
+     for(const v of [-.75,.75])lb(.55,.3,.03,1.47,1.72,v+.2,'#ffcf80');
+     scene.add(new THREE.Mesh(vgeo(LV),XMAT))}
    const m=vmesh(V);scene.add(m);
    for(let u=-1.5;u<=1.5;u+=.25)for(let v=-2;v<=2;v+=.25){const [x,z]=Lp(u,v),px=(x/K)|0,py=(z/K)|0;if(px>=0&&py>=0&&px<W&&py<H)FB[py*W+px]=1}
    {const V2=VB(),bx2=(w,h,d,u,y,v,c)=>{const [x,z]=Lp(u,v);addBox(V2,w,h,d,x,y,z,c,ry)};
