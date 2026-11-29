@@ -228,3 +228,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Lake islands and low-block windows (2026-11-29, play-test round 28)
 - `lakeLife()` in r3d.js: low islands under the trees that stand in Southwark Park lake, and reed clumps round the islands and banks (about 4k vertices). `window.ISLES` (px) lets the ducks swim round them.
 - Walls of brick and rendered blocks under 8 m no longer slice through the top row of windows (`vFit`), and parapets use a window-free band of the wall texture.
+
+## Bell's sign and Maltby shutter (2026-11-29, play-test round 29)
+- Bell's bulb-string posts moved wider (v = ±5), so they no longer cut through the "BELL'S BREAKFAST" lettering from the front.
+- The shuttered railway-arch bay (`arches` texture in r3d.js) is now a painted "FRUIT & VEG" shutter with a sunrise mural and crates. Texture only.

@@ -106,7 +106,12 @@ const pondT=ctex(256,256,(g,w,h)=>{let q=91;const r=()=>(q=(q*16807)%2147483647)
 const ballast=ctex(128,128,(g,w,h)=>{g.fillStyle='#7a726a';g.fillRect(0,0,w,h);for(let i=0;i<2500;i++){g.fillStyle=`rgba(${R()*90|0},${R()*80|0},${R()*70|0},.35)`;g.fillRect(R()*w,R()*h,2,2)}for(let y=0;y<h;y+=10){g.fillStyle='#4a3a2e';g.fillRect(20,y,88,4)}g.fillStyle='#c8c8d0';g.fillRect(36,0,4,h);g.fillRect(88,0,4,h)});
 const arches=ctex(1024,256,(g,w,h)=>{bricks(g,w,h,'#7a3a2a','#9a8a78',.22,30);for(let i=0;i<4;i++){const x=i*256,ap=()=>{g.beginPath();g.moveTo(x+40,h);g.lineTo(x+40,110);g.arc(x+128,110,88,PI,0);g.lineTo(x+216,h);g.closePath()};
   g.strokeStyle='#b08a6a';g.lineWidth=8;ap();g.stroke();g.save();ap();g.clip();
-  if(i==0){g.fillStyle='#7a7c80';g.fillRect(x,0,256,h);g.fillStyle='rgba(0,0,0,.25)';for(let y=60;y<h;y+=7)g.fillRect(x,y,256,2);g.strokeStyle=['#c86a8a','#5aa0b0','#c8a850'][R()*3|0];g.globalAlpha=.45;g.lineWidth=5;g.beginPath();for(let k=0;k<5;k++){const qx=x+70+k*22;g.moveTo(qx,200);g.quadraticCurveTo(qx+10,165+(k%2)*12,qx+18,196)}g.stroke();g.globalAlpha=1}
+  if(i==0){/* a painted shutter: sunrise mural, sign board and stacked produce crates along the foot (canvas about 32 px a metre) */g.fillStyle='#2f6f78';g.fillRect(x,0,256,h);
+    g.fillStyle=['#f08a5a','#f2b23a','#e8c85a'][R()*3|0];g.beginPath();g.arc(x+128,192,36,PI,0);g.fill();for(let k=0;k<7;k++){const a=PI+(k+.5)*PI/7;g.beginPath();g.moveTo(x+128+Math.cos(a-.09)*44,192+Math.sin(a-.09)*44);g.lineTo(x+128+Math.cos(a)*70,192+Math.sin(a)*70);g.lineTo(x+128+Math.cos(a+.09)*44,192+Math.sin(a+.09)*44);g.fill()}
+    g.fillStyle='#5a9a6a';g.beginPath();g.moveTo(x+40,208);g.quadraticCurveTo(x+90,176,x+150,196);g.quadraticCurveTo(x+190,208,x+216,188);g.lineTo(x+216,h);g.lineTo(x+40,h);g.fill();
+    g.fillStyle='rgba(0,0,0,.16)';for(let y=44;y<h;y+=7)g.fillRect(x,y,256,1.5);
+    g.fillStyle='#f0e2b8';g.fillRect(x+66,86,124,30);g.fillStyle='#1f4a3a';g.fillRect(x+69,89,118,24);g.fillStyle='#f0e2b8';g.font='900 18px Georgia, serif';g.textAlign='center';g.textBaseline='middle';g.fillText('FRUIT & VEG',x+128,102);
+    [[48,230,'#d84a2a'],[84,230,'#e8a030'],[66,206,'#7ab040'],[150,230,'#e8c040'],[186,230,'#8a3a6a'],[186,206,'#d84a2a']].forEach(([cx,cy,c])=>{g.fillStyle='#b8905c';g.fillRect(x+cx-4,cy,34,26);g.fillStyle='#7a5a36';g.fillRect(x+cx-4,cy+10,34,2);g.fillRect(x+cx-4,cy+19,34,2);g.fillStyle=c;for(let k=0;k<4;k++){g.beginPath();g.arc(x+cx+k*9,cy+1,5,0,7);g.fill()}})}
   if(i==1){g.fillStyle='#1a2430';g.fillRect(x,0,256,h);g.fillStyle='#e8b060';g.globalAlpha=.55;g.fillRect(x+50,120,156,136);g.globalAlpha=1;g.fillStyle='#2a2a30';for(let k=0;k<4;k++)g.fillRect(x+40+k*48,20,6,h);g.fillRect(x,110,256,6);g.fillStyle='#1f5a3a';g.fillRect(x+60,70,136,28)}
   if(i==2){g.fillStyle='#24503a';g.fillRect(x,0,256,h);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+126,0,4,h);for(let y=40;y<h;y+=24)g.fillRect(x,y,256,2);g.fillStyle='#d8c070';g.fillRect(x+136,170,6,10)}
   if(i==3){g.fillStyle='#2a1a14';g.fillRect(x,0,256,h);g.fillStyle='#f0a050';g.globalAlpha=.5;g.fillRect(x+40,100,176,156);g.globalAlpha=1;for(let k=0;k<9;k++){g.fillStyle='#ffe0a0';g.beginPath();g.arc(x+56+k*18,70+Math.sin(k)*8,4,0,7);g.fill()}g.fillStyle='#5a3a24';g.fillRect(x+60,200,136,12);g.fillRect(x+70,212,8,44);g.fillRect(x+178,212,8,44)}
@@ -764,8 +769,8 @@ function build(WD){
      bx(.38,.56,.22,u-f*.04,.86,v,top);bx(.22,.24,.22,u-f*.01,1.29,v,skin);bx(.24,.09,.24,u-f*.03,1.45,v,hair);bx(.09,.11,.09,u+f*.36,.82,v+.08,'#f4f0e8')}
    /* strings of warm bulbs from the awning out over the tables, on two slim posts */
    {const LV=VB(),lb=(w,h,d,u,y,v,c)=>{const [x,z]=Lp(u,v);addBox(LV,w,h,d,x,y,z,c,ry)};
-     for(const v of [-3.7,3.7]){bx(.07,3.15,.07,6.5,1.575,v,'#163e40')}
-     for(const [u0,v0,y0,u1,v1,y1] of [[2.75,-2.2,2.74,6.5,-3.7,3.12],[2.75,2.2,2.74,6.5,3.7,3.12],[6.5,-3.7,3.12,6.5,3.7,3.12]]){const n=Math.round(hyp(u1-u0,v1-v0)/.36);
+     for(const v of [-5,5]){bx(.07,3.15,.07,6.5,1.575,v,'#163e40')}/* posts wide of the sign, so they don't cut through its lettering from the front */
+     for(const [u0,v0,y0,u1,v1,y1] of [[2.75,-2.2,2.74,6.5,-5,3.12],[2.75,2.2,2.74,6.5,5,3.12],[6.5,-5,3.12,6.5,5,3.12]]){const n=Math.round(hyp(u1-u0,v1-v0)/.36);
        for(let k=0;k<=n;k++){const t=k/n,y=y0+(y1-y0)*t-Math.sin(t*PI)*.2;lb(.085,.085,.085,u0+(u1-u0)*t,y,v0+(v1-v0)*t,'#ffd27a')}
        for(let k=0;k<12;k++){const t=(k+.5)/12,y=y0+(y1-y0)*t-Math.sin(t*PI)*.2+.06,du=u1-u0,dv=v1-v0,[x,z]=Lp(u0+du*t,v0+dv*t);addBox(V,.015,.015,hyp(du,dv)/12+.02,x,y,z,'#2a2a2e',Math.atan2(du*fx+dv*sx,du*fz+dv*sz))}}
      for(const v of [-.75,.75])lb(.55,.3,.03,1.47,1.72,v+.2,'#ffcf80');
