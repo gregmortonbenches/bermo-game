@@ -232,3 +232,9 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Bell's sign and Maltby shutter (2026-11-29, play-test round 29)
 - Bell's bulb-string posts moved wider (v = ±5), so they no longer cut through the "BELL'S BREAKFAST" lettering from the front.
 - The shuttered railway-arch bay (`arches` texture in r3d.js) is now a painted "FRUIT & VEG" shutter with a sunrise mural and crates. Texture only.
+
+## Signs, winter lawns and leaves (2026-11-29, play-test round 30)
+- Street-name plates have a face on each side of the post (one double-sided plane showed mirror writing from behind).
+- Lawns are lifted by day when the sun is low (grass and lawn material colour, by sun height).
+- Instanced fallen leaves under trees on grass in autumn and winter.
+- Borrowed-car `unstick` samples the nose more closely.
