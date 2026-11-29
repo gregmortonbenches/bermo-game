@@ -169,6 +169,17 @@ function drape(G,[dn,up],lap){if(!TERR.has)return G;const O=GB(),P=F32(G.p),N=F3
     const ex=b[0]-a[0],ez=b[2]-a[2],fx=c[0]-a[0],fz=c[2]-a[2],det=ex*fz-ez*fx,h=v=>v[1]+v[11],e=h(b)-h(a),f=h(c)-h(a),sx=Math.abs(det)>1e-4?(e*fz-ez*f)/det:0,sz=Math.abs(det)>1e-4?(ex*f-e*fx)/det:0;
     for(const v of [a,b,c]){const dx=v[0]-I[0],dz=v[2]-I[1],l=hyp(dx,dz)||1,g=Math.min(lap*l/(r||1e-6),lap*2)/l,w=v.slice();w[0]+=dx*g;w[2]+=dz*g;w[1]=h(v)+cl((sx*dx+sz*dz)*g,-.02,.02)-TH(w[0],w[2]);w[6]+=dx*g/4;w[7]+=dz*g/4;/* grass uv is x/4, z/4 */put(w)}};
   for(let i=0,n=G.p.length/3;i<n;i+=3)cut(V(i),V(i+1),V(i+2),0);return O}
+/* Southwark Park lake: low islands under the trees that stand in the water, and clumps of reeds round the islands and the banks. No random calls (own hash), visual only apart from ducks swimming round the islands */
+function lakeLife(){const f=WD.water.find(f=>inPoly(D.lake[0],D.lake[1],pl2(f).map(p=>[p[0]/K,p[1]/K])));if(!f)return;const P=pl2(f),V=VB(),ISL=[];
+  const H=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s)};
+  const T=(a,b,c,col,n=[0,1,0])=>{_c.set(col);for(const v of [a,b,c]){V.p.push(...v);V.n.push(...n);V.c.push(_c.r,_c.g,_c.b)}};
+  const reeds=(x,z,k)=>{for(let i=0;i<9;i++){const a=H(k,i)*6.283,r=H(i,k)*.8,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,ht=.55+H(k+i,3)*.7,lx=(H(i,k+1)-.5)*.35,dx=Math.cos(a*2.3)*.07,dz=Math.sin(a*2.3)*.07,col=['#8a8a46','#a89456','#6c7e3c'][i%3],A=[px-dx,.03,pz-dz],B=[px+dx,.03,pz+dz],C=[px+lx,ht,pz+lx*.5];T(A,B,C,col);T(B,A,C,col)}};
+  for(const t of WD.trees){const x=t[0]*K,z=t[1]*K;if(!inPoly(x,z,P))continue;const R0=3.1+H(t[0],t[1])*1.3,ring=(s,y)=>[...Array(11)].map((_,i)=>{const a=i/11*6.283,r=R0*s*(.82+.36*H(t[0]+i,t[1]));return[x+Math.cos(a)*r,y,z+Math.sin(a)*r]});
+    const A=ring(1.18,.05),B=ring(.95,.24),C=ring(.5,.4),top=[x,.46,z];
+    for(let i=0;i<11;i++){const j=(i+1)%11;T(A[i],B[i],B[j],'#6e5e42');T(A[i],B[j],A[j],'#6e5e42');T(B[i],C[i],C[j],'#5d7e42');T(B[i],C[j],B[j],'#5d7e42');T(C[i],top,C[j],'#6a8e4c')/* wound to face up */}
+    for(let k=0;k<3;k++){const q=A[(k*4+((H(t[1],k)*3)|0))%11];reeds(q[0],q[2],t[0]+k)}ISL.push([t[0],t[1],R0*1.25/K])}
+  let n=0;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);for(let u=2;u<L-1;u+=5){if(H(i,u)>.42)continue;let nx=-dz/L,nz=dx/L;const mx=x0+dx*u/L,mz=z0+dz*u/L;if(!inPoly(mx+nx*1.3,mz+nz*1.3,P)){nx=-nx;nz=-nz}const x=mx+nx*1.2,z=mz+nz*1.2;if(!inPoly(x,z,P))continue;reeds(x,z,i*31+u);if(H(u,i)<.5)reeds(x+dx/L*1.1,z+dz/L*1.1,i*17+u);n++}}
+  window.ISLES=ISL;R3DBG.lake={islands:ISL.length,reeds:n,verts:V.p.length/3};if(V.p.length)scene.add(vmesh(V,false))}
 const pl2=f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i]*K,f[i+1]*K]);return o};
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
 function flat(G,P,y,s){const v=P.map(p=>new THREE.Vector2(p[0],p[1]));let t;try{t=THREE.ShapeUtils.triangulateShape(v,[])}catch(e){return}for(const [a,b,c] of t)tri(G,[P[a][0],y,P[a][1]],[P[c][0],y,P[c][1]],[P[b][0],y,P[b][1]],[0,1,0],[P[a][0]/s,P[a][1]/s],[P[c][0]/s,P[c][1]/s],[P[b][0]/s,P[b][1]/s])}
@@ -243,6 +254,7 @@ function build(WD){
     if(rt-lt<.5&&rb-lb<.5)continue;flat(bk('lawn',x*K,y*K),[[lt*K,y*K],[rt*K,y*K],[rb*K,(y+h)*K],[lb*K,(y+h)*K]],.012,4)}R3DBG.lawnSmooth=sm}
   for(const f of WD.plaza){const P=pl2(f);flat(bk('plaza',P[0][0],P[0][1]),P,.025,4)}
   for(const f of WD.water){const P=pl2(f);let my=1e9;for(let i=1;i<f.length;i+=2)my=Math.min(my,f[i]);flat(bk(my>300?'pond':'water',P[0][0],P[0][1]),P,.04,10);ribbon(bk('quay',P[0][0],P[0][1]),[...P,P[0]],1.2,.06,0,false)}
+  lakeLife();
   for(const f of WD.foot){const P=pl2(f);ribbon(bk('path',P[0][0],P[0][1]),P,2.2,.044,0,true)}
   const COB=new Set(['Shad Thames','Gainsford Street','Curlew Street','Maltby Street','Ropewalk','Horselydown Lane','Lucey Way']);
   const roads=WD.r.map(r=>({p:pl2(r[0]),w:r[1]*K,c:r[2],nm:r[3]||'',cob:COB.has(r[3]),ow:r[4]||0,cyc:r[5]||0,pic:r[6]||0,bus:r[7]||0}));
@@ -315,10 +327,12 @@ function build(WD){
     const G=bk('w'+wk,c0[0],c0[1]),gk=isShop?['shop','shop1','shop2','shop3'][hs%4]:res?(wk=='red'?'gdoorR':wk=='paint'?'gpaint':'gdoorS'):wk=='ware'?'wground':null,Gg=gk?bk(gk,c0[0],c0[1]):null,gw=isShop?20:8;
     let roof=null,eave=h;/* rf: LiDAR roof shape (-1 flat, >0 measured rise in m, 0 not measured: old guess) */if(res&&!isShop&&rf!==-1&&(rf>0?h>3.8&&h<20:h>4.5&&h<16)){roof=obb(P,.9);if(!roof&&obb(P)){R3DBG.hipFlat=(R3DBG.hipFlat||0)+1}/* a hipped roof is built over the footprint's box: on an L-shaped or cut-away footprint (under 90% of its box) it would overhang the walls, so those get a flat roof */if(roof&&roof.v1-roof.v0>3&&roof.v1-roof.v0<16){roof.rh=rf>0?Math.min(3.4,Math.max(1.2,rf*1.1)):Math.min(3.4,(roof.v1-roof.v0)*.42);eave=Math.max(GHT+2.6,h-roof.rh*.45)}else roof=null}
     const split=Gg&&eave>GHT+1.5;let acc=0,longest=null;
+    /* low blocks: the window rows must end below the roofline. If the wall top would slice through a window, fit the texture so it ends in the plain band under or over one */
+    const FIT=wk=='red'||wk=='stock'||wk=='paint'||wk=='flats'||wk=='modr'||wk=='clad',vFit=(v,v0)=>{const f=v%1;if(!FIT||h>=8||f<=.2||f>=.84)return v;const n=Math.floor(v);R3DBG.winFit=(R3DBG.winFit||0)+1;return f<.55&&n+.14-v0>.7?n+.14:n+.9};
     for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.05)continue;let nx=dz/L,nz=-dx/L,fp=0;if(inPoly((x0+x1)/2+nx*.2,(z0+z1)/2+nz*.2,P)){nx=-nx;nz=-nz;fp=1}
       const bw=wk=='modern'?3:wk=='flats'||wk=='ftm'||wk=='jchurch'?5:wk=='ware'?8:wk=='white'||wk=='alaska'?6:4,sh=wk=='jchurch'?8:wk=='modern'||wk=='ware'||wk=='lib'||wk=='alaska'?3.6:wk=='ftm'||wk=='white'?4:3.2,y0=split?GHT:0;
       if(split){const ua=acc/gw,ub=(acc+L)/gw,sw=isShop&&!fp;/* shop signs read left to right from outside */quad(Gg,[x0,0,z0],[x1,0,z1],[x1,GHT,z1],[x0,GHT,z0],[nx,0,nz],sw?-ua:ua,sw?-ub:ub,0,1)}
-      if(UNDP.length&&inUnd((x0+x1)/2,(z0+z1)/2))quad(bk('arch',c0[0],c0[1]),[x0,0,z0],[x1,0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/32,(acc+L)/32,0,eave/8);else quad(G,[x0,y0,z0],[x1,y0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/bw,(acc+L)/bw,y0/sh,eave/sh);
+      if(UNDP.length&&inUnd((x0+x1)/2,(z0+z1)/2))quad(bk('arch',c0[0],c0[1]),[x0,0,z0],[x1,0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/32,(acc+L)/32,0,eave/8);else quad(G,[x0,y0,z0],[x1,y0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/bw,(acc+L)/bw,y0/sh,vFit(eave/sh,y0/sh));
       if(res&&!isShop&&L>2.5)GARD.push([x0,z0,dx/L,dz/L,L,nx,nz,acc,wk]);
       if(!longest||L>longest.L)longest={x0,z0,dx:dx/L,dz:dz/L,nx,nz,L,acc};acc+=L}
     /* contact shadow: a soft dark band on the ground round the foot of the building, built as one offset ring (mitred corners) so curved and many-sided buildings don't get gaps between the strips */
@@ -330,7 +344,7 @@ function build(WD){
     if(roof){hipRoof(bk('roofS',c0[0],c0[1]),roof,eave);const n=Math.max(1,Math.round((roof.r1-roof.r0)/6.5)),yr=eave+roof.rh,ry=Math.atan2(-roof.uz,roof.ux),vm=(roof.v0+roof.v1)/2;
       for(let k=0;k<n;k++){const u=roof.r1-roof.r0<1?(roof.r0+roof.r1)/2:roof.r0+(k+.5)*(roof.r1-roof.r0)/n;const chx=roof.ux*u+roof.vx*vm,chz=roof.uz*u+roof.vz*vm;if(inPoly(chx,chz,P))CHIM.push([chx,yr,chz,wk,ry]);else R3DBG.chimSkip=(R3DBG.chimSkip||0)+1}}/* only where the ridge is over the building itself: on an L-shaped or slanted footprint the roof box overhangs, and its chimney would float */
     else{flat(bk(res?'roofS':'roofF',c0[0],c0[1]),P,h,4);
-      if(h>6||res){const ph=isShop?1.1:.8;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.1)continue;quad(G,[x0,h,z0],[x1,h,z1],[x1,h+ph,z1],[x0,h+ph,z0],[dz/L,0,-dx/L],0,L/4,h/3.2,(h+ph)/3.2)}}
+      if(h>6||res){const ph=isShop?1.1:.8;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.1)continue;quad(G,[x0,h,z0],[x1,h,z1],[x1,h+ph,z1],[x0,h+ph,z0],[dz/L,0,-dx/L],0,L/4,FIT?.88:h/3.2,FIT?.88+ph/3.2:(h+ph)/3.2)}}/* parapets take a window-free band of the wall texture */
       if(res){const o=obb(P,0);if(o){const n=Math.max(1,Math.round((o.u1-o.u0)/6)),vm=(o.v0+o.v1)/2,ry=Math.atan2(-o.uz,o.ux);for(let k=0;k<n;k++){const u=o.u0+(k+.5)*(o.u1-o.u0)/n,chx=o.ux*u+o.vx*vm,chz=o.uz*u+o.vz*vm;if(inPoly(chx,chz,P))CHIM.push([chx,h+.6,chz,wk,ry]);else R3DBG.chimSkip=(R3DBG.chimSkip||0)+1}}}}
     if(wk=='flats'&&longest&&longest.L>14&&h>=8&&h<=24&&!isShop)DECKS.push([longest,h]);
     if((wk=='modr'||wk=='clad')&&longest&&longest.L>10&&h>=8)BALC.push([longest,h]);

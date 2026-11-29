@@ -36,7 +36,7 @@ function worldStep(f){const p=pos();specialStep(f);packStep(f);
   keyStep();
   litter=litter.filter(l=>hyp(l.x-p.x,l.y-p.y)<360);if(litter.length<7&&fr%40==0){const sp=walkSpot(80,260);if(sp)litter.push(sp)}
   if(!pl.car)for(const l of litter)if(hyp(l.x-pl.x,l.y-pl.y)<2.5){litter=litter.filter(o=>o!==l);kindAct('Binned some litter.');break}
-  for(const d of ducks){d.t-=f;if(d.t<=0){d.t=40+R()*80;d.a=R()*PI*2}const nx=d.x+Math.cos(d.a)*.03*f,ny=d.y+Math.sin(d.a)*.03*f;if(tAt(nx,ny)==3&&tAt(nx+3,ny)==3&&tAt(nx-3,ny)==3){d.x=nx;d.y=ny}else d.t=0}}
+  for(const d of ducks){d.t-=f;if(d.t<=0){d.t=40+R()*80;d.a=R()*PI*2}const nx=d.x+Math.cos(d.a)*.03*f,ny=d.y+Math.sin(d.a)*.03*f;if(tAt(nx,ny)==3&&tAt(nx+3,ny)==3&&tAt(nx-3,ny)==3&&!(window.ISLES||[]).some(i=>{const n=hyp(i[0]-nx,i[1]-ny);return n<i[2]&&n<hyp(i[0]-d.x,i[1]-d.y)})/* swim round the islands */){d.x=nx;d.y=ny}else d.t=0}}
 function initDucks(){const [lx,ly]=D.lake;for(let i=0;i<60&&ducks.length<6;i++){const x=lx+(R()-.5)*120,y=ly+(R()-.5)*80;if(tAt(x,y)==3&&tAt(x+4,y)==3&&tAt(x-4,y)==3)ducks.push({x,y,a:R()*7,t:0})}}
 function kindAct(msg){S.kind=(S.kind||0)+1;burst(pos().x,pos().y-6,'heart',5);let h='';if(S.kind%3==0&&addHeart())h=' The neighbourhood loves you a bit more ♥';toast(msg+h)}
 function bagStr(){const k=Object.keys(S.bag).filter(i=>S.bag[i]>0);return k.length?k.map(i=>i+(S.bag[i]>1?' ×'+S.bag[i]:'')).join(', '):'nothing yet'}

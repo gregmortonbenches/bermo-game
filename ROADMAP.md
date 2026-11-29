@@ -224,3 +224,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Bare winter trees with dark bark are lifted to brown instead of black.
 - Bell's: two neighbours having breakfast, warm bulb strings on two posts, a lit hatch (bulbs use the Christmas-light material, so they brighten at night).
 - Noticed, not fixed: a diamond of ground about 2 m across pokes through the grass near the Southwark Park lake bank (about [2735, 1987]).
+
+## Lake islands and low-block windows (2026-11-29, play-test round 28)
+- `lakeLife()` in r3d.js: low islands under the trees that stand in Southwark Park lake, and reed clumps round the islands and banks (about 4k vertices). `window.ISLES` (px) lets the ducks swim round them.
+- Walls of brick and rendered blocks under 8 m no longer slice through the top row of windows (`vFit`), and parapets use a window-free band of the wall texture.
