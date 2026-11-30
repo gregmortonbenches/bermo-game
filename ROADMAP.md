@@ -258,3 +258,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Short park lamp columns (81) beside footpaths inside the bigger greens; `LAMPS` entries may carry a height factor as a fourth value.
 - Warehouse loading doors have a glazed light across the top, in place of a lone lit sliver at night.
 - Asked for by Greg, waiting: perimeter fences from OpenStreetMap barrier lines. Needs an Overpass export of fences, walls and gates attached to a session.
+
+## See-through trees and posts (2026-11-30, play-test round 34)
+- A tree or lamp post between the chase or walking camera and you (or your car) is dithered away there (`seeThru` shader hook and `SEE.uSee` in r3d.js; off in the helicopter and with `DBGCAM`). Visual only, shadows unchanged. Uses `discard` on the tree and post materials: not checked on a phone.
