@@ -131,10 +131,10 @@ function litWindows(sh){terrPatch(sh);sh.vertexShader=sh.vertexShader.replace('#
      float fy=fract(vMapUv.y*1.0);float bt=.45+.3*fract(r2*91.7);float bl=step(bt,fy)*(.9+.1*step(.5,fract(fy*48.0)))*(.65+.35*smoothstep(bt,bt+.012,fy));diffuseColor.rgb=mix(diffuseColor.rgb,cur,w*step(r,.38)*bl*.85);
      /* window-sill life: a pot plant (sometimes flowering) in about a quarter of the unblinded panes; height above the pane bottom found by marching down the window mask */
      float pr=fract(sin(cl*91.7)*3317.3);gP=0.0;
-     if(w>.5&&r>=.38&&pr<.28){float hb=.22;for(int k=1;k<19;k++){vec2 q=vMapUv-vec2(0.0,float(k)*.012);float m=smoothstep(.12,.35,length(texture2D(emissiveMap,q).rgb-texture2D(map,q).rgb));if(m<.5){hb=float(k-1)*.012;break;}}
+     if(w>.5&&r>=.38&&pr<.28){/* a glazing bar has more glass under it, the sill does not: pots stand on the sill, never mid-window; no sill within reach, no plant */float hb=1.0;for(int k=1;k<19;k++){vec2 q=vMapUv-vec2(0.0,float(k)*.012),q2=q-vec2(0.0,.036);if(smoothstep(.12,.35,length(texture2D(emissiveMap,q).rgb-texture2D(map,q).rgb))<.5&&smoothstep(.12,.35,length(texture2D(emissiveMap,q2).rgb-texture2D(map,q2).rgb))<.5){hb=float(k-1)*.012;break;}}
       float fx=fract(vMapUv.x),pcx=.5+(pr-.14)*.35,pd=abs(fx-pcx);
       if(hb<.04){if(pd<.05*(1.0-hb*4.0)){diffuseColor.rgb=vec3(.62,.32,.2)*(.8+.4*fract(fx*40.0));gP=1.0;}}
-      else{float t=clamp((hb-.04)/.17,0.,1.);float rad=(.085*sin(t*3.14)+.012)*(pr<.09?.6:1.0);float jag=.75+.25*sin(hb*130.0+fx*90.0);
+      else if(hb<.215){float t=clamp((hb-.04)/.17,0.,1.);float rad=(.085*sin(t*3.14)+.012)*(pr<.09?.6:1.0);float jag=.75+.25*sin(hb*130.0+fx*90.0);
        if(pd<rad*jag){vec3 lf=mix(vec3(.12,.36,.14),vec3(.3,.55,.2),fract(sin((floor(hb*40.0)+floor(fx*60.0))*12.9)*43758.5));if(pr<.05&&fract(hb*55.0+fx*37.0)>.88)lf=vec3(.9,.35,.5);else if(pr<.1&&fract(hb*55.0+fx*37.0)>.9)lf=vec3(.95,.85,.3);diffuseColor.rgb=lf;gP=1.0;}}}
     }/* blinds: only pulled part-way down from the top of the pane, with slats, instead of a flat panel over the whole window */`).replace('#include <emissivemap_fragment>',`
     vec4 litC=texture2D(emissiveMap,vEmissiveMapUv);vec4 offC=texture2D(map,vMapUv);float win=smoothstep(.12,.35,length(litC.rgb-offC.rgb));
@@ -149,6 +149,12 @@ const MAT={ao:new THREE.MeshBasicMaterial({map:AOT,transparent:true,depthWrite:f
   water:(()=>{const m=new THREE.MeshPhongMaterial({map:waterT,color:0xb0c8e0,shininess:90,specular:0x8090a0,side:THREE.DoubleSide,...PO(-2.5)});m.userData.noTerrain=true;return m})(),quay:M2({color:0x8a8478,...PO(-3.5)}),pond:new THREE.MeshPhongMaterial({map:pondT,color:0xe6eef0,shininess:70,specular:0x8a9aa0,side:THREE.DoubleSide,...PO(-2.5)}),
   ballast:M({map:ballast}),arch:M2({map:arches}),under:M2({color:0x8a8078,emissive:0x2e2a26,side:THREE.DoubleSide}),vc:M({vertexColors:true}),
   lampOn:M({color:0x333333,emissive:0xffc070,emissiveIntensity:0}),hl:M({color:0xfff4c8,emissive:0xfff0c0,emissiveIntensity:.3}),tl:M({color:0xc01818,emissive:0xff2020,emissiveIntensity:.4})};
+
+/* lawns: broad soft patches of deeper and drier grass laid out in world space, so big greens are not one flat sheet (shader only: no geometry or textures) */
+function lawnPatches(sh){terrPatch(sh);sh.vertexShader='varying vec2 vGW;\n'+sh.vertexShader.replace('tp_=modelMatrix*tp_;','tp_=modelMatrix*tp_;vGW=tp_.xz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vGW;float gh_(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}float gn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh_(i),gh_(i+vec2(1,0)),f.x),mix(gh_(i+vec2(0,1)),gh_(i+vec2(1,1)),f.x),f.y);}').replace('#include <map_fragment>',`#include <map_fragment>
+{float a=gn_(vGW*.085)*.68+gn_(vGW*.27+31.7)*.32,b=gn_(mat2(.8,.6,-.6,.8)*vGW*.16+11.3);diffuseColor.rgb*=.8+.42*smoothstep(.25,.75,a);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.12,.72),.7*smoothstep(.62,.82,b));}`)}
+MAT.grass.onBeforeCompile=MAT.lawn.onBeforeCompile=lawnPatches;
 
 /* ---------- geometry builders ---------- */
 // Geometry collectors: plain JS arrays cost 8 bytes a number and peaked near 640 MB on phones; these keep 4 bytes in a growing Float32Array.
@@ -444,7 +450,7 @@ function build(WD){
      if(LS.some(q=>hyp(q[0]-X,q[1]-Y)<gap))continue;LS.push([X,Y,a]);nq++}
    window.R3DBG&&(R3DBG.svcLamps=ns,R3DBG.sqLamps=nq)}
   if(WETENV){let h=97531;const pr=()=>{h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909);return((h>>>0)%10000)/10000};
-   const at=ctex(64,64,(g,w,hh)=>{for(let k=0;k<5;k++){const r=g.createRadialGradient(32+(pr()-.5)*20,32+(pr()-.5)*14,0,32,32,26-k*2);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.7,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,hh)}},false);
+   const at=ctex(64,64,(g,w,hh)=>{/* the alpha map reads brightness, so it needs a black ground: on a clear canvas every painted pixel came out solid white and puddles were hard-edged discs */g.fillStyle='#000';g.fillRect(0,0,w,hh);for(let k=0;k<5;k++){const r=g.createRadialGradient(32+(pr()-.5)*14,32+(pr()-.5)*10,0,32,32,24-k*2);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.7,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,hh)}},false);at.colorSpace=THREE.NoColorSpace;
    const pm=new THREE.MeshPhongMaterial({color:0x2a3038,specular:0x9aa8b8,shininess:140,envMap:WETENV,combine:THREE.MixOperation,reflectivity:.6,alphaMap:at,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});pm.userData.r0=.6;WETM.push(pm);
    const PS=[];for(const r of roads){if(['service','track','pedestrian'].includes(r.c))continue;let acc=7+pr()*10;for(let i=1;i<r.p.length;i++){const [ax,az]=r.p[i-1],[bx,bz]=r.p[i],L=hyp(bx-ax,bz-az);if(L<.01)continue;const ux=(bx-ax)/L,uz=(bz-az)/L;
      while(acc<L){const side=pr()<.5?1:-1,o=(r.w/2-.6-pr()*.8)*side;PS.push([ax+ux*acc-uz*o,az+uz*acc+ux*o,Math.atan2(uz,ux),1.6+pr()*3.2,.7+pr()*1.1]);acc+=9+pr()*22}acc-=L}}

@@ -242,3 +242,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Junction lines and clouds (2026-11-30, play-test round 31)
 - Where the two halves of a dual carriageway squeeze together or overlap (junction approaches such as Grange Road / Dunton Road), only one central line is drawn and no kerb strip lies on the other half's tarmac (`medTwin` in r3d.js).
 - Soft drifting clouds in the sky shader (`SKYU.cc`, `cv`): more with cloudy weather, peach when the sun is low, faint at night. No geometry or textures; the lowest degrees of sky stay the fog colour. Not checked on a phone.
+
+## Puddles, window plants, lawns (2026-11-30, play-test round 32)
+- Rain puddles have soft edges: the alpha-map canvas needs a black ground, or every painted pixel reads as solid.
+- Window-sill plants find the real sill (glazing bars are skipped; no sill in reach, no plant).
+- `grass` and `lawn` have their own shader hook (`lawnPatches`, calls `terrPatch` first): broad world-space patches of deeper and drier green. No geometry or textures. Not checked on a phone.
