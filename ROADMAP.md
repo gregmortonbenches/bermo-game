@@ -252,3 +252,9 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - The random generic shopfronts on every wall near a shop are gone. Each real shop from the map data (`data.json`, OpenStreetMap-derived) gets one front on its street wall, dressed for its trade, with its name painted on the fascia (440 placed; `R3DBG.shopList`). Hand-modelled fronts are kept; shops with no suitable wall or a non-shop type get none. Floating name tags hide while a painted shop is open.
 - One cafe name is toned down in `data.json` (shown as "F-Coffee").
 - Plant sill search samples at mip level 0. Not checked on a phone.
+
+## Shopfronts, park lamps, loading-door windows (2026-11-30, play-test round 33)
+- A painted shopfront is no longer placed where the walking grid is solid just in front of it (a wall tucked inside a block). Such spots went from 19 to 5 of 440; a few of those shops still cannot be seen.
+- Short park lamp columns (81) beside footpaths inside the bigger greens; `LAMPS` entries may carry a height factor as a fourth value.
+- Warehouse loading doors have a glazed light across the top, in place of a lone lit sliver at night.
+- Asked for by Greg, waiting: perimeter fences from OpenStreetMap barrier lines. Needs an Overpass export of fences, walls and gates attached to a session.

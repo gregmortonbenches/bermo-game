@@ -77,7 +77,8 @@ function wallTex(kind,lit){if(kind=='ware')return wareTex(lit);return ctex(256,2
 function wareTex(lit){return ctex(512,256,(g,w,h)=>{bricks(g,w,h,'#7a4430','#94826e',.22,26);
   g.fillStyle='#3a1a14';g.beginPath();g.moveTo(64,206);g.lineTo(64,100);g.arc(128,100,64,PI,0);g.lineTo(192,206);g.fill();sash(g,72,100,112,104,'#2a2420',lit);g.fillStyle='#c8bca8';g.fillRect(56,208,144,10);
   const dc=['#1f4a3a','#1e3a5a','#5a1a1a','#2a2a30'][R()*4|0];g.fillStyle='#e8e2d4';g.fillRect(318,26,132,214);g.fillStyle=dc;g.fillRect(330,38,108,202);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(382,38,4,202);for(let y=60;y<240;y+=40){g.fillRect(338,y,36,2);g.fillRect(394,y,36,2)}
-  g.fillStyle='#e8e2d4';g.fillRect(306,226,156,14);g.fillStyle='#2a2a2a';g.fillRect(372,4,24,18);if(lit){g.fillStyle='#ffd890';g.fillRect(372,120,12,40)}})}
+  g.fillStyle='#e8e2d4';g.fillRect(306,226,156,14);g.fillStyle='#2a2a2a';g.fillRect(372,4,24,18);
+  /* a glazed light across the head of the loading door: dark glass by day, warm when lit (it replaces a lone lit sliver that glowed in mid-door at night) */g.fillStyle='#e8e2d4';g.fillRect(340,46,88,38);g.fillStyle=lit?'#f0b860':'#34425a';g.fillRect(343,49,82,32);g.fillStyle=dc;for(let x=363;x<420;x+=20)g.fillRect(x,49,3,32)})}
 function groundTex(kind){return ctex(512,256,(g,w,h)=>{
   if(kind=='paint'){g.fillStyle='#ece6d6';g.fillRect(0,0,w,h);g.fillStyle='rgba(0,0,0,.08)';for(let y=0;y<h;y+=22)g.fillRect(0,y,w,2);for(let i=0;i<2;i++){const x=i*256,dc=['#1a1a1a','#1e3a6a','#7a1a22','#1f5a3a','#2a2a30','#3a6a8a'][R()*6|0];
     g.fillStyle='#f8f6f0';g.fillRect(x+28,34,80,222);g.fillStyle=dc;g.fillRect(x+40,86,56,170);g.fillStyle='#d8c890';g.beginPath();g.arc(x+68,82,30,PI,0);g.fill();g.fillStyle='rgba(0,0,0,.22)';for(const [px,py,ph] of [[46,98,62],[72,98,62],[46,170,76],[72,170,76]])g.fillRect(x+px,py,18,ph);sash(g,x+144,58,88,130,'#ffffff',false)}return}
@@ -454,6 +455,7 @@ function build(WD){
        const slots=[...Array(ns).keys()].sort((i,j)=>Math.abs(pad+(i+.5)*w-c.at)-Math.abs(pad+(j+.5)*w-c.at));let done=false;
        for(const k of slots){const u0=pad+k*w,um=u0+w/2;if(Math.abs(um-c.at)>14)break;const mx=c.a[0]+c.dx*um,mz=c.a[1]+c.dz*um;
          if([.12,.5,.88].some(f=>inAny(c.a[0]+c.dx*(u0+w*f)+c.nx*.7,c.a[1]+c.dz*(u0+w*f)+c.nz*.7)))continue;/* a party wall or a face looking into the next building */
+         if([1.2,2.5,4].filter(d=>tAt(mx/K+c.nx*d,mz/K+c.nz*d)==2).length>1)continue;/* solid just in front on the walking grid: a wall tucked inside the block, where the front could never be seen */
          if(used.some(q=>hyp(q[0]-mx,q[1]-mz)<(q[2]+w)*.48))continue;if(fr.some(f=>hyp(f.x-mx,f.z-mz)<(f.w+w)*.5+.5))continue;if(UNDP.length&&inUnd(mx,mz))continue;
          used.push([mx,mz,w]);todo.push({sh,t,c,u0,w,mx,mz});FRONTED.add(sh);done=true;break}
        if(done)break}}
@@ -529,6 +531,12 @@ function build(WD){
    let nq=0;for(const [tx,ty] of WD._plzt||[]){const h=(Math.imul(tx|0,2246822519)^Math.imul(ty|0,3266489917))>>>0;if(h%2)continue;const a=(h>>>4)%8*.785,X=tx+Math.cos(a)*8,Y=ty+Math.sin(a)*8,tt=tAt(X,Y);if((tt!=0&&tt!=5&&tt!=6)||FB[(Y|0)*W+(X|0)])continue;
      if(LS.some(q=>hyp(q[0]-X,q[1]-Y)<gap))continue;LS.push([X,Y,a]);nq++}
    window.R3DBG&&(R3DBG.svcLamps=ns,R3DBG.sqLamps=nq)}
+  /* parks were an unlit dark sheet at night: shorter columns (fourth value = height factor) about every 36 m beside the footpaths inside the bigger greens, no random calls */
+  {const BIG=(WD.green||[]).map(f=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]);x1=Math.max(x1,f[i]);y0=Math.min(y0,f[i+1]);y1=Math.max(y1,f[i+1])}return{f,x0,x1,y0,y1}}).filter(g=>g.x1-g.x0>150&&g.y1-g.y0>150),
+    inBig=(x,y)=>BIG.some(({f,x0,x1,y0,y1})=>{if(x<x0||x>x1||y<y0||y>y1)return false;let c=false;for(let i=0,j=f.length-2;i<f.length;j=i,i+=2)if((f[i+1]>y)!=(f[j+1]>y)&&x<(f[j]-f[i])*(y-f[i+1])/(f[j+1]-f[i+1])+f[i])c=!c;return c}),gap=34;let np=0;
+   for(const f of WD.foot){let acc=12;for(let i=2;i<f.length;i+=2){const ax=f[i-2],ay=f[i-1],L=hyp(f[i]-ax,f[i+1]-ay);if(L<.01)continue;const ux=(f[i]-ax)/L,uy=(f[i+1]-ay)/L;
+     while(acc<L){const cx=ax+ux*acc,cy=ay+uy*acc,X=cx-uy*2.6,Y=cy+ux*2.6;acc+=47;if(!inBig(X,Y))continue;const tt=tAt(X,Y);if((tt!=0&&tt!=5&&tt!=6)||FB[(Y|0)*W+(X|0)]||onRoadPx(X,Y)||LS.some(q=>Math.abs(q[0]-X)<gap&&Math.abs(q[1]-Y)<gap&&hyp(q[0]-X,q[1]-Y)<gap)||WD.trees.some(t=>Math.abs(t[0]-X)<7&&Math.abs(t[1]-Y)<7))continue;LS.push([X,Y,Math.atan2(cy-Y,cx-X),.6]);np++}
+     acc-=L}}window.R3DBG&&(R3DBG.parkLamps=np)}
   if(WETENV){let h=97531;const pr=()=>{h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909);return((h>>>0)%10000)/10000};
    const at=ctex(64,64,(g,w,hh)=>{/* the alpha map reads brightness, so it needs a black ground: on a clear canvas every painted pixel came out solid white and puddles were hard-edged discs */g.fillStyle='#000';g.fillRect(0,0,w,hh);for(let k=0;k<5;k++){const r=g.createRadialGradient(32+(pr()-.5)*14,32+(pr()-.5)*10,0,32,32,24-k*2);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.7,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,hh)}},false);at.colorSpace=THREE.NoColorSpace;
    const pm=new THREE.MeshPhongMaterial({color:0x2a3038,specular:0x9aa8b8,shininess:140,envMap:WETENV,combine:THREE.MixOperation,reflectivity:.6,alphaMap:at,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});pm.userData.r0=.6;WETM.push(pm);
@@ -536,10 +544,10 @@ function build(WD){
      while(acc<L){const side=pr()<.5?1:-1,o=(r.w/2-.6-pr()*.8)*side;PS.push([ax+ux*acc-uz*o,az+uz*acc+ux*o,Math.atan2(uz,ux),1.6+pr()*3.2,.7+pr()*1.1]);acc+=9+pr()*22}acc-=L}}
    const pg=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pu=new THREE.InstancedMesh(pg,pm,PS.length),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3();
    PS.forEach(([x,z,a,l,w],i)=>{mm.compose(v.set(x,.058,z),q.setFromEuler(e.set(0,-a,0)),sc.set(l,1,w));pu.setMatrixAt(i,mm)});pu.computeBoundingSphere();pu.renderOrder=1;scene.add(pu);window.R3DBG&&(R3DBG.puddles=PS.length)}
-  LAMPS=LS.map(l=>[l[0]*K,l[1]*K,l[2]]);
+  LAMPS=LS.map(l=>[l[0]*K,l[1]*K,l[2],l[3]]);
   const post=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.13,7.6,6),M({color:0x6a6e72}),LAMPS.length),arm=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,.08,.08),M({color:0x6a6e72}),LAMPS.length);LAMP_HEADS=new THREE.InstancedMesh(new THREE.BoxGeometry(.75,.14,.32),MAT.lampOn,LAMPS.length);
-  {const q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),v=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);LAMPS.forEach((l,i)=>{const a=l[2]??0;q.setFromAxisAngle(ax,-a);mm.compose(v.set(l[0],3.8,l[1]),q,one);post.setMatrixAt(i,mm);
-    mm.compose(v.set(l[0]+Math.cos(a)*.55,7.55,l[1]+Math.sin(a)*.55),q,one);arm.setMatrixAt(i,mm);mm.compose(v.set(l[0]+Math.cos(a)*1.2,7.5,l[1]+Math.sin(a)*1.2),q,one);LAMP_HEADS.setMatrixAt(i,mm)})}
+  {const q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),v=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0),sv=new THREE.Vector3();LAMPS.forEach((l,i)=>{const a=l[2]??0;q.setFromAxisAngle(ax,-a);const k=l[3]||1;mm.compose(v.set(l[0],3.8*k,l[1]),q,sv.set(1,k,1));post.setMatrixAt(i,mm);
+    mm.compose(v.set(l[0]+Math.cos(a)*.55,7.55*k,l[1]+Math.sin(a)*.55),q,one);arm.setMatrixAt(i,mm);mm.compose(v.set(l[0]+Math.cos(a)*1.2,7.5*k,l[1]+Math.sin(a)*1.2),q,one);LAMP_HEADS.setMatrixAt(i,mm)})}
   for(const m of [post,arm,LAMP_HEADS])m.computeBoundingSphere();post.castShadow=true;scene.add(post,arm,LAMP_HEADS);
   /* night: a soft warm pool of light on the ground under every street lamp (only the 8 nearest get real point lights) */
   {const tx=ctex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,196,120,1)');r.addColorStop(.35,'rgba(255,170,90,.55)');r.addColorStop(1,'rgba(255,150,70,0)');g.fillStyle=r;g.fillRect(0,0,w,h)},false);
@@ -1342,7 +1350,7 @@ const OVG=new THREE.Color(.5,.54,.6),GNDN=new THREE.Color(0x6a5a44),GNDD=new THR
   /* the eye adjusts: with a low winter sun the ground gets much less light than under a high summer one, so open the exposure up part of the way */
   {const se=Math.sin(Math.max(SUNP.e,12)*PI/180),hi=hemi.intensity,si=sun.intensity,k=cl(Math.sqrt((hi+si*.8)/(hi+si*se)),1,1.35);renderer.toneMappingExposure=1.05*(1+(k-1)*(1-night))}
   for(const k of WK)WM[k].emissiveIntensity=night*.9;for(const k of SHOPM)MAT[k].emissiveIntensity=night*.55;if(MAT.shopN)MAT.shopN.emissiveIntensity=night*.3;MAT.lampOn.emissiveIntensity=night*2.2;for(const m of WETM)m.reflectivity=m.userData.r0*(1-night*.75);if(LAMP_POOL){LAMP_POOL.opacity=night*.42;LAMP_POOL.userData.mesh.visible=night>.05}MAT.hl.emissiveIntensity=.3+night;LIGHTMAT.opacity=.35+night*.65;const lift=(1-night)*cl((40-SUNP.e)/22,0,1);for(const k of ['grass','lawn'])if(MAT[k]&&MAT[k].emissive){const m=MAT[k],b=m.userData.c0||(m.userData.c0=m.color.clone());m.color.setRGB(b.r*(1+.65*lift),b.g*(1+.42*lift),b.b*(1+.12*lift));/* a low sun left lawns a dark sheet: lifted and a little warmer by day in the cooler months */MAT[k].emissive.setRGB(.011,.024,.018);MAT[k].emissiveIntensity=night}/* moonlit lawns: a faint green-blue lift so grass away from lamps doesn't go pitch black */
-  const near=LAMPS.map(l=>[hyp(l[0]-cx,l[1]-cz),l]).sort((a,b)=>a[0]-b[0]).slice(0,8);PL.forEach((l,i)=>{const n=near[i];l.intensity=n?night*30:0;if(n)l.position.set(n[1][0],5.6,n[1][1])});
+  const near=LAMPS.map(l=>[hyp(l[0]-cx,l[1]-cz),l]).sort((a,b)=>a[0]-b[0]).slice(0,8);PL.forEach((l,i)=>{const n=near[i];l.intensity=n?night*30:0;if(n)l.position.set(n[1][0],n[1][3]?3.8:5.6,n[1][1])});
   for(const u of HAZE)u.hz.value.copy(col);{const fg=WXN.fog||0;scene.fog.near=(night>.5?40:90)*(1-.85*fg)+OV*0;scene.fog.far=(night>.5?260:420)*(1-.65*fg)*(1-.12*OV)*(1+1.6*cl((camera.position.y-18)/50,0,1));scene.fog.near*=1+1.2*cl((camera.position.y-18)/50,0,1);scene.fog.far*=QL().fog;scene.fog.near*=QL().fog}/* from the helicopter or a rooftop you see further: the fog pulls back with height, so the City's towers stand on a visible city instead of a pale band */}
 let rain=null;
 function makeRain(){const n=mob?900:1600,g=new THREE.BufferGeometry(),p=new Float32Array(n*6);for(let i=0;i<n;i++){const x=(R()-.5)*60,y=R()*30,z=(R()-.5)*60;p.set([x,y,z,x-.1,y-.8,z],i*6)}g.setAttribute('position',new THREE.BufferAttribute(p,3));rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb8c4d8,transparent:true,opacity:.22}));rain.frustumCulled=false;rain.userData.n=n;scene.add(rain)}
