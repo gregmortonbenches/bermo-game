@@ -264,3 +264,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## More lifelike people (2026-11-30, asked for by Greg)
 `personMesh`: softer eyes under lids, a mouth that follows the face, natural hairlines and more styles (side part, bob, ponytail, curls, bald), narrower sloping shoulders, jointed hands, hoodies, collars, stripes, winter scarves, older neighbours, bigger-headed kids; height and build variety now really apply (a per-frame `setScalar` used to wipe them). `animPerson`: per-person gait and arm swing, weight shift, changing idle poses, a separate head that looks about and at you, talking and listening gestures, a seated pose. Behaviour (`socialStep`/`socialMove` in js/life.js): neighbours stop to chat, sit on benches (not in rain), check phones. People are now tested against the screen as a whole at ground height (`inView`), which fixes bodies vanishing near the screen edges on higher ground.
+
+## 5. Phones and loading: slow steps fixed (2026-11-30, asked for by Greg)
+- Load in the test browser fell from about 11.5 s to 8.6 s (world build 7.4 s to 4.2 s) with byte-identical world geometry, collision grids and shop positions (seeded comparison). Not timed on a phone.
+- The wins: a bounding-box test before the underpass check (`inUnd`, about 1.7 s), a grid of road pieces for placing shop fronts, geometry collectors that write numbers directly (`p2`, `p3`), and no per-shader error report on first use (`?shaderlog` turns it back on).
+- Held for later (Greg chose the safe fixes first): building the world area by area. Estimated further saving about 2 s, at the price of distant streets appearing after the start and possible stutter.

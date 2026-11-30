@@ -31,6 +31,7 @@ worldPosition.y+=terr_;
 THREE.Material.prototype.onBeforeCompile=function(sh){if(this.userData&&this.userData.noTerrain)return;terrPatch(sh)};
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c3'),antialias:!mob,powerPreference:'high-performance'});
 renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());/* CPU copies of static geometry are released after upload, so a lost GPU context can only be recovered by reloading */
+renderer.debug.checkShaderErrors=/[?&]shaderlog/.test(location.search);/* asking the graphics driver to report on every shader as it is first used makes loading wait on each one; ?shaderlog turns the reports back on */
 renderer.setPixelRatio(Math.min(devicePixelRatio,mob?1.5:1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(62,1,.3,3200);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?74:60;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
@@ -212,10 +213,16 @@ const SHOPM=['shop0','shop1','shop2'];SHOPM.forEach((k,v)=>{const m=MAT[k];m.emi
 
 /* ---------- geometry builders ---------- */
 // Geometry collectors: plain JS arrays cost 8 bytes a number and peaked near 640 MB on phones; these keep 4 bytes in a growing Float32Array.
-class FA{constructor(){this.a=new Float32Array(4096);this.length=0}push(...v){const n=v.length;if(this.length+n>this.a.length){const b=new Float32Array(Math.max(this.a.length*2,this.length+n));b.set(this.a.subarray(0,this.length));this.a=b}const a=this.a;let l=this.length;for(let i=0;i<n;i++)a[l++]=v[i];this.length=l;return l}done(){return this.a.subarray(0,this.length)}}
+class FA{constructor(){this.a=new Float32Array(4096);this.length=0}push(...v){const n=v.length;if(this.length+n>this.a.length){const b=new Float32Array(Math.max(this.a.length*2,this.length+n));b.set(this.a.subarray(0,this.length));this.a=b}const a=this.a;let l=this.length;for(let i=0;i<n;i++)a[l++]=v[i];this.length=l;return l}
+  /* two and three numbers at once, without building an argument list: the world is some 70 million numbers */
+  room(n){const b=new Float32Array(Math.max(this.a.length*2,this.length+n));b.set(this.a.subarray(0,this.length));this.a=b}
+  p2(x,y){if(this.length+2>this.a.length)this.room(2);const a=this.a,l=this.length;a[l]=x;a[l+1]=y;this.length=l+2}
+  p3(x,y,z){if(this.length+3>this.a.length)this.room(3);const a=this.a,l=this.length;a[l]=x;a[l+1]=y;a[l+2]=z;this.length=l+3}
+  v3(v){this.p3(v[0],v[1],v[2])}
+  done(){return this.a.subarray(0,this.length)}}
 const F32=x=>x&&x.done?x.done():x;
 const GB=()=>({p:new FA,n:new FA,u:new FA,c:new FA});let TINT=[1,1,1];
-function tri(G,a,b,c,n,ua,ub,uc){G.p.push(...a,...b,...c);G.n.push(...n,...n,...n);G.u.push(...ua,...ub,...uc);G.c.push(...TINT,...TINT,...TINT)}
+function tri(G,a,b,c,n,ua,ub,uc){const P=G.p,N=G.n,U=G.u,C=G.c;P.v3(a);P.v3(b);P.v3(c);N.v3(n);N.v3(n);N.v3(n);U.p2(ua[0],ua[1]);U.p2(ub[0],ub[1]);U.p2(uc[0],uc[1]);C.v3(TINT);C.v3(TINT);C.v3(TINT)}
 function quad(G,a,b,c,d,n,u0,u1,v0,v1){tri(G,a,b,c,n,[u0,v0],[u1,v0],[u1,v1]);tri(G,a,c,d,n,[u0,v0],[u1,v1],[u0,v1])}
 function mesh(G,mat,shadow=true,recv=true){if(!G.p.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(F32(G.p),3));g.setAttribute('normal',new THREE.Float32BufferAttribute(F32(G.n),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(F32(G.u),2));if(mat.vertexColors&&G.c.length==G.p.length)g.setAttribute('color',new THREE.Float32BufferAttribute(F32(G.c),3));g.computeBoundingSphere();g.computeBoundingBox();/* static world: once the GPU has the data, drop the CPU copy (about half of ~250 MB of vertices); iPhones kill the tab near 1 GB */for(const k in g.attributes)g.attributes[k].onUpload(function(){this.array=null});const m=new THREE.Mesh(g,mat);m.castShadow=shadow;m.receiveShadow=recv;m.matrixAutoUpdate=false;m.userData.stat=1;scene.add(m);return m}
 /* ground decals (grass, water, paths, roads and markings) must follow the same terrain as the ground: it only lifts vertices, so a big flat triangle sank under it wherever the land rose between its corners (the park lake vanished). Split any triangle that strays more than its layer tolerance from the terrain. */
@@ -223,7 +230,7 @@ function mesh(G,mat,shadow=true,recv=true){if(!G.p.length)return null;const g=ne
 const DTOL={ao:[.02,.06],lawn:[.011,.024],grass:[.015,.014],plaza:[.019,.02],pond:[.008,.05],path:[.013,.07],cyc:[.018,.07],cycp:[.018,.07],road:[.022,.07],cobble:[.022,.07],quay:[.12,.8]};
 function drape(G,[dn,up],lap){if(!TERR.has)return G;const O=GB(),P=F32(G.p),N=F32(G.n),U=F32(G.u),C=F32(G.c);
   const V=i=>[P[i*3],P[i*3+1],P[i*3+2],N[i*3],N[i*3+1],N[i*3+2],U[i*2],U[i*2+1],C[i*3],C[i*3+1],C[i*3+2],TH(P[i*3],P[i*3+2])];
-  const put=v=>{O.p.push(v[0],v[1],v[2]);O.n.push(v[3],v[4],v[5]);O.u.push(v[6],v[7]);O.c.push(v[8],v[9],v[10])};
+  const put=v=>{O.p.p3(v[0],v[1],v[2]);O.n.p3(v[3],v[4],v[5]);O.u.p2(v[6],v[7]);O.c.p3(v[8],v[9],v[10])};
   const cut=(a,b,c,d)=>{const ab=hyp(b[0]-a[0],b[2]-a[2]),bc=hyp(c[0]-b[0],c[2]-b[2]),ca=hyp(a[0]-c[0],a[2]-c[2]),L=Math.max(ab,bc,ca);
     if(L>2.5&&d<24){const n=Math.min(10,Math.max(2,Math.ceil(L/3)));let bad=false;/* below 5 m, only keep splitting where the miss is still large (steep banks) */const k=L>5?1:0;for(let i=0;i<=n&&!bad;i++)for(let j=0;j<=n-i;j++){const s=i/n,t=j/n,r=1-s-t;const e=TH(a[0]*r+b[0]*s+c[0]*t,a[2]*r+b[2]*s+c[2]*t)-(a[11]*r+b[11]*s+c[11]*t);if(k?e>dn||-e>up:e>.2){bad=true;break}}
       if(bad){if(bc===L){const t=a;a=b;b=c;c=t}else if(ca===L){const t=c;c=b;b=a;a=t}/* a-b is now the longest side */const m=a.map((x,k)=>(x+b[k])/2);m[11]=TH(m[0],m[2]);cut(a,m,c,d+1);cut(m,b,c,d+1);return}}
@@ -258,7 +265,7 @@ const VB=()=>({p:new FA,n:new FA,c:new FA});
 const FACES=[[[1,0,0],[[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]]],[[-1,0,0],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],[[0,1,0],[[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]]],[[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],[[0,0,-1],[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]]]];
 const _c=new THREE.Color();
 function addBox(V,w,h,d,x,y,z,col,ry=0){_c.set(col);const cs=Math.cos(ry),sn=Math.sin(ry),T=(px,py,pz)=>[x+px*cs+pz*sn,y+py,z-px*sn+pz*cs],N=(px,py,pz)=>[px*cs+pz*sn,py,-px*sn+pz*cs];
-  for(const [n,cs4] of FACES){const v=cs4.map(q=>T(q[0]*w/2,q[1]*h/2,q[2]*d/2)),nn=N(...n);for(const i of [0,1,2,0,2,3]){V.p.push(...v[i]);V.n.push(...nn);V.c.push(_c.r,_c.g,_c.b)}}}
+  for(const [n,cs4] of FACES){const v=cs4.map(q=>T(q[0]*w/2,q[1]*h/2,q[2]*d/2)),nn=N(...n);for(const i of [0,1,2,0,2,3]){V.p.v3(v[i]);V.n.v3(nn);V.c.p3(_c.r,_c.g,_c.b)}}}
 // tapered block: bottom rect [bx0..bx1]x[-bw/2..bw/2] at y0, top rect [tx0..tx1]x[-tw/2..tw/2] at y1
 function addFrustum(V,bx0,bx1,bw,y0,tx0,tx1,tw,y1,col){_c.set(col);const P=[[bx0,y0,-bw/2],[bx1,y0,-bw/2],[bx1,y0,bw/2],[bx0,y0,bw/2],[tx0,y1,-tw/2],[tx1,y1,-tw/2],[tx1,y1,tw/2],[tx0,y1,tw/2]],C=[0,1,2].map(k=>P.reduce((a,p)=>a+p[k],0)/8);
   for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){let q=f.map(i=>P[i]);const u=q[1].map((v,k)=>v-q[0][k]),w=q[2].map((v,k)=>v-q[0][k]);let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const fc=[0,1,2].map(k=>q.reduce((a,p)=>a+p[k],0)/4);
@@ -387,7 +394,9 @@ function build(WD){
   for(const b of WD.b)if(/^Tower Bridge (North|South) Tower$/.test(b[4]||'')){const P=pl2(b[0]);TBT[b[4].includes('North')?'n':'s']=[P.reduce((a,p)=>a+p[0],0)/P.length,P.reduce((a,p)=>a+p[1],0)/P.length]}
   const SHB={};for(const sh of D.shops){const k=Math.floor(sh[2]*K/40)+','+Math.floor(sh[3]*K/40);(SHB[k]=SHB[k]||[]).push([sh[2]*K,sh[3]*K])}
   const shopNear=(P)=>{const [cx,cz]=cen(P),ring=[...P,P[0]];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=SHB[(Math.floor(cx/40)+a)+','+(Math.floor(cz/40)+b)];if(L)for(const [x,z] of L)if(inPoly(x,z,P)||segD(x,z,ring)<4)return true}return false};
-  const VIA=[],VIA_H=7,UNDP=(WD.viaduct&&WD.viaduct.under||[]).map(u=>{const p=pl2(u);return{p,ring:[...p,p[0]]}});const inUnd=(x,z)=>UNDP.some(u=>inPoly(x,z,u.p)||segD(x,z,u.ring)<1.6);
+  const VIA=[],VIA_H=7,UNDP=(WD.viaduct&&WD.viaduct.under||[]).map(u=>{const p=pl2(u),X=p.map(q=>q[0]),Z=p.map(q=>q[1]);return{p,ring:[...p,p[0]],x0:Math.min(...X)-1.6,x1:Math.max(...X)+1.6,z0:Math.min(...Z)-1.6,z1:Math.max(...Z)+1.6}});
+  /* asked for every wall and kerb in the map: the box test first saves well over a second of loading */
+  const inUnd=(x,z)=>{for(const u of UNDP)if(x>=u.x0&&x<=u.x1&&z>=u.z0&&z<=u.z1&&(inPoly(x,z,u.p)||segD(x,z,u.ring)<1.6))return true;return false};
   for(const [f,h,cat,hs,nm,bt,lv,mat_,col_,sty,rgb,rf] of WD.b){TINT=[1,1,1];if(/^Tower Bridge (North|South) Tower$/.test(nm||'')||MODELLED.has(nm))continue;const P=pl2(f);if(P.length<3)continue;
     // railway viaduct mapped as an arches block: brick arches up to track level, ballast and track on top, never a roof slab over the line
     if(sty=='via'){VIA.push(P);continue}
@@ -447,7 +456,8 @@ function build(WD){
   {const NB=[],norm=t=>t.toLowerCase().replace(/[^a-z0-9]/g,''),fr=(WD.fronts||[]).map(f=>({n:norm(f[0]),x:f[1]*K,z:f[2]*K,bid:f[3],w:f[8]||6}));
    WD.b.forEach((b,i)=>{const [f,h,cat,,nm]=b;if(h<2.6||cat=='church'||MODELLED.has(nm)||/^Tower Bridge/.test(nm||''))return;const P=pl2(f);if(P.length<3)return;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of P){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}NB.push({i,P,h,x0,x1,z0,z1})});
    const inAny=(x,z)=>NB.some(b=>x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&inPoly(x,z,b.P));
-   const roadD=(x,z)=>{let d=40;for(const r of roads)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];if(Math.min(a[0],b[0])-d>x||Math.max(a[0],b[0])+d<x||Math.min(a[1],b[1])-d>z||Math.max(a[1],b[1])+d<z)continue;const dx=b[0]-a[0],dz=b[1]-a[1],t=cl(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.max(0,hyp(x-a[0]-dx*t,z-a[1]-dz*t)-(r.w||6)/2))}return d};
+   const RG=new Map();for(const r of roads)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];for(let u=Math.floor((Math.min(a[0],b[0])-40)/40);u<=Math.floor((Math.max(a[0],b[0])+40)/40);u++)for(let v=Math.floor((Math.min(a[1],b[1])-40)/40);v<=Math.floor((Math.max(a[1],b[1])+40)/40);v++){const k=u*4096+v;let L=RG.get(k);if(!L)RG.set(k,L=[]);L.push([a,b,r])}}
+   const roadD=(x,z)=>{let d=40;for(const [a,b,r] of RG.get(Math.floor(x/40)*4096+Math.floor(z/40))||[]){if(Math.min(a[0],b[0])-d>x||Math.max(a[0],b[0])+d<x||Math.min(a[1],b[1])-d>z||Math.max(a[1],b[1])+d<z)continue;const dx=b[0]-a[0],dz=b[1]-a[1],t=cl(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.max(0,hyp(x-a[0]-dx*t,z-a[1]-dz*t)-(r.w||6)/2))}return d};
    const used=[],todo=[];
    for(const sh of D.shops){const t=shopKind(sh);if(t===undefined)continue;const X=sh[2]*K,Z=sh[3]*K,n=norm(sh[0]);if(!n||fr.some(f=>{const d=hyp(f.x-X,f.z-Z);return d<3||(d<30&&(f.n.includes(n)||n.includes(f.n)))}))continue;
      const C=[];for(const b of NB){if(X<b.x0-8||X>b.x1+8||Z<b.z0-8||Z>b.z1+8)continue;const P=b.P,own=inPoly(X,Z,P)?0:segD(X,Z,[...P,P[0]]);if(own>7)continue;
