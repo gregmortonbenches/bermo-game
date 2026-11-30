@@ -238,3 +238,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Lawns are lifted by day when the sun is low (grass and lawn material colour, by sun height).
 - Instanced fallen leaves under trees on grass in autumn and winter.
 - Borrowed-car `unstick` samples the nose more closely.
+
+## Junction lines and clouds (2026-11-30, play-test round 31)
+- Where the two halves of a dual carriageway squeeze together or overlap (junction approaches such as Grange Road / Dunton Road), only one central line is drawn and no kerb strip lies on the other half's tarmac (`medTwin` in r3d.js).
+- Soft drifting clouds in the sky shader (`SKYU.cc`, `cv`): more with cloudy weather, peach when the sun is low, faint at night. No geometry or textures; the lowest degrees of sky stay the fog colour. Not checked on a phone.
