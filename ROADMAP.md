@@ -261,3 +261,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## See-through trees and posts (2026-11-30, play-test round 34)
 - A tree or lamp post between the chase or walking camera and you (or your car) is dithered away there (`seeThru` shader hook and `SEE.uSee` in r3d.js; off in the helicopter and with `DBGCAM`). Visual only, shadows unchanged. Uses `discard` on the tree and post materials: not checked on a phone.
+
+## More lifelike people (2026-11-30, asked for by Greg)
+`personMesh`: softer eyes under lids, a mouth that follows the face, natural hairlines and more styles (side part, bob, ponytail, curls, bald), narrower sloping shoulders, jointed hands, hoodies, collars, stripes, winter scarves, older neighbours, bigger-headed kids; height and build variety now really apply (a per-frame `setScalar` used to wipe them). `animPerson`: per-person gait and arm swing, weight shift, changing idle poses, a separate head that looks about and at you, talking and listening gestures, a seated pose. Behaviour (`socialStep`/`socialMove` in js/life.js): neighbours stop to chat, sit on benches (not in rain), check phones. People are now tested against the screen as a whole at ground height (`inView`), which fixes bodies vanishing near the screen edges on higher ground.

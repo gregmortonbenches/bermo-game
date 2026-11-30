@@ -85,6 +85,39 @@ function routineMove(q,f){const r=q.rt,dx=r.tx-q.x,dy=r.ty-q.y,d=hyp(dx,dy);if(d
   for(const o of [0,.45,-.45,.9,-.9,1.5,-1.5]){const a=want+o,nx=q.x+Math.cos(a)*sp,ny=q.y+Math.sin(a)*sp;if(walkable(tAt(nx,ny))&&!hit(nx,ny,2)&&!hitW(nx,ny)){q.x=nx;q.y=ny;q.a+=Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a))*Math.min(1,.25*f);q.walk+=f;r.stuck=0;return false}}
   r.stuck+=f;return r.stuck>240}
 
+/* ---------- neighbours with something to do: stopping for a chat, sitting on a bench, checking their phone ---------- */
+let SOCT=0;
+const socDry=()=>window.DBGRAIN!=null?!(window.DBGRAIN>0):!rainy();
+const socFree=q=>!q.rt&&!q.postie&&!q.chat&&!q.sit&&!q.go&&!(q.talk>0)&&!(q.startle>0)&&!(q.dodge>0)&&!(q.phone>0)&&!(q.social>0);
+const socOk=(x,y)=>walkable(tAt(x,y))&&!hit(x,y,1);
+function socialEnd(q){const m=q.chat?q.chat.mate:q.go&&(q.go.mate||q.go.wait);for(const o of[q,m]){if(!o)continue;if(o!==q&&!(o.chat&&o.chat.mate===q)&&!(o.go&&(o.go.mate===q||o.go.wait===q)))continue;delete o.chat;delete o.go;o.social=900;o.t=0}}
+/* a free seat on a bench (two to a bench), with somewhere to stand in front of it */
+function benchSeat(x,y,r0,r1){const L=(window.R3&&R3.benches)||[],out=[];for(const b of L){const d=hyp(b.x-x,b.y-y);if(d<r0||d>r1)continue;const fx=Math.cos(b.a),fy=Math.sin(b.a),front=[[1.5,0],[1,0],[.3,2],[.3,-2]].map(([f,s])=>({x:b.x+fx*f-fy*s,y:b.y+fy*f+fx*s})).find(o=>socOk(o.x,o.y));if(!front)continue;
+    for(const s of[-.58,.58]){const sx=b.x-fy*s+fx*.1,sy=b.y+fx*s+fy*.1;if(!peds.some(q=>{const t=q.sit||q.go&&q.go.seat;return t&&hyp(t.x-sx,t.y-sy)<.7}))out.push({x:sx,y:sy,a:b.a,front,d})}}
+  return out.length?out[R()*out.length|0]:null}
+function sitDown(q,s,t){delete q.go;q.sit={x:s.x,y:s.y,a:s.a,front:s.front,t};q.x=s.x;q.y=s.y;q.a=s.a;q.mv=false}
+function startChat(a,b){delete a.go;delete b.go;const t=60*(8+R()*18);a.chat={mate:b,lead:1,say:1,turn:90,t};b.chat={mate:a,say:0,t};a.mv=b.mv=false}
+/* some people are already sitting, or already deep in conversation, when you come across them */
+function socialSpawn(q){if(q.rt||q.postie)return;const p=pos(),r=R();
+  if(r<.16&&socDry()&&peds.filter(o=>o.sit).length<5){const s=benchSeat(p.x,p.y,30,230);if(s){q.dog=null;sitDown(q,s,60*(30+R()*90))}}
+  else if(r<.32&&peds.length<crowdTarget()){const a=R()*PI*2,x=q.x+Math.cos(a)*2.1,y=q.y+Math.sin(a)*2.1;if(socOk(x,y)){const m=mkPed({x,y});m.dog=null;peds.push(m);q.a=a;m.a=a+PI;startChat(q,m)}}}
+function socialStep(f){for(const q of peds){if(q.social>0)q.social-=f;if(q.startle>0||q.dodge>0){if(q.chat||q.go)socialEnd(q);if(q.sit){delete q.sit;q.social=900}q.phone=0}else if(q.talk>0){if(q.chat||q.go)socialEnd(q);q.phone=0}}
+  if((SOCT+=f)<45)return;SOCT=0;const p=pos(),near=peds.filter(q=>socFree(q)&&hyp(q.x-p.x,q.y-p.y)<150);if(!near.length)return;const q=near[R()*near.length|0],r=R();
+  if(r<.45){if(peds.filter(o=>o.chat||o.go&&(o.go.mate||o.go.wait)).length>=6)return;const m=near.find(o=>o!==q&&hyp(o.x-q.x,o.y-q.y)<30);if(m){q.go={mate:m,t:600};m.go={wait:q};m.mv=false}}
+  else if(r<.68){if(socDry()&&peds.filter(o=>o.sit||o.go&&o.go.seat).length<5){const s=benchSeat(q.x,q.y,0,45);if(s&&!q.dog)q.go={seat:s,t:700}}}
+  else if(r<.9&&peds.filter(o=>o.phone>0).length<3){q.phone=60*(4+R()*9);q.mv=false}}
+/* true while someone is busy being sociable, so the ordinary wandering leaves them be */
+function socialMove(q,f){const turn=a=>q.a+=Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a))*Math.min(1,.12*f),
+    walk=(x,y)=>{const dx=x-q.x,dy=y-q.y,d=hyp(dx,dy),st=Math.min(d,.045*f),w=Math.atan2(dy,dx);for(const o of[0,.5,-.5,1.1,-1.1]){const nx=q.x+Math.cos(w+o)*st,ny=q.y+Math.sin(w+o)*st;if(socOk(nx,ny)){q.x=nx;q.y=ny;turn(w+o);q.walk+=f;q.mv=true;return true}}return false};
+  const c=q.chat;if(c){const m=c.mate;if(!m.chat||m.chat.mate!==q||!peds.includes(m)){socialEnd(q);delete q.chat;return false}turn(Math.atan2(m.y-q.y,m.x-q.x));q.mv=false;
+    if(c.lead){if((c.turn-=f)<=0){c.turn=60*(1.5+R()*3);c.say^=1;m.chat.say=c.say^1}if((c.t-=f)<=0){socialEnd(q);const a=Math.atan2(q.y-m.y,q.x-m.x);for(const[o,d]of[[q,a],[m,a+PI]]){o.a=d+(R()-.5);o.mv=true;o.t=150}}}return true}
+  const g=q.go;if(g){q.mv=false;if(g.wait){const o=g.wait;if(!peds.includes(o)||!o.go||o.go.mate!==q){delete q.go;return false}turn(Math.atan2(o.y-q.y,o.x-q.x));return true}
+    g.t-=f;if(g.mate){const m=g.mate;if(!peds.includes(m)||!m.go||m.go.wait!==q||g.t<0){socialEnd(q);return false}if(hyp(m.x-q.x,m.y-q.y)<=2.3){startChat(q,m);return true}if(!walk(m.x,m.y)){socialEnd(q);return false}return true}
+    const s=g.seat;if(hyp(s.front.x-q.x,s.front.y-q.y)<.7){sitDown(q,s,60*(20+R()*60));return true}if(g.t<0||!walk(s.front.x,s.front.y)){delete q.go;q.social=900;return false}return true}
+  const s=q.sit;if(s){q.mv=false;q.a=s.a;if((s.t-=f)<=0||!socDry()){delete q.sit;q.x=s.front.x;q.y=s.front.y;q.social=1200;q.mv=true;q.t=90}return true}
+  if(q.phone>0){q.phone-=f;q.mv=false;if(q.phone<=0){q.social=900;q.t=0}return true}
+  return false}
+
 /* seasons and dog walkers */
 const xmasOn=()=>!!window.DBGXMAS||(()=>{const d=new Date(),m=d.getMonth(),n=d.getDate();return m==11||(m==0&&n<=5)})();
 /* more people have a dog out first thing and at the end of the working day */
