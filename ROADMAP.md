@@ -269,3 +269,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Load in the test browser fell from about 11.5 s to 8.6 s (world build 7.4 s to 4.2 s) with byte-identical world geometry, collision grids and shop positions (seeded comparison). Not timed on a phone.
 - The wins: a bounding-box test before the underpass check (`inUnd`, about 1.7 s), a grid of road pieces for placing shop fronts, geometry collectors that write numbers directly (`p2`, `p3`), and no per-shader error report on first use (`?shaderlog` turns it back on).
 - Held for later (Greg chose the safe fixes first): building the world area by area. Estimated further saving about 2 s, at the price of distant streets appearing after the start and possible stutter.
+
+## Radio only (2026-11-30, asked for by Greg)
+- The generated jazz trio is removed. The corner button is now Radio: on and off, back to the last station; the first time it opens the station list. The "Music" level in Sound levels is now "Radio". Offline there is no music.

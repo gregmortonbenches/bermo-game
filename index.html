@@ -48,7 +48,7 @@ html,body{margin:0;height:100%;background:#0c0e18;color:var(--ink);font:600 16px
 #btns{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:14px;pointer-events:auto}
 .rb{font:inherit;border-radius:50%;border:2px solid rgba(255,255,255,.35);color:#fff;cursor:pointer;touch-action:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #bA{width:78px;height:78px;background:rgba(255,184,92,.85);color:#2a1606;font-size:22px;font-weight:700;box-shadow:0 6px 18px rgba(255,150,60,.35)}
-#musB.off{opacity:.6;text-decoration:line-through}
+#musB.on{border-color:var(--amber);color:var(--amber)}
 #bB,#bU,#bJ{width:58px;height:58px;background:rgba(16,18,34,.6);font-size:13px;margin-bottom:6px}#bU[hidden]{display:none}
 .rb.on,.rb:active{transform:scale(.94)}
 .fine #btns,.fine #joyBase{display:none!important}
@@ -109,7 +109,7 @@ body.coarse #zoB,body.coarse #ziB{display:none}
   <div id="hudL" class="card"><div id="cash">£40</div><div id="hearts"></div></div>
   <div id="hudR"><div class="card tin"><div class="lab"><span>CART TIN</span><span id="tinPct">0%</span></div><div class="bar"><i id="tinBar"></i></div></div>
     <div id="mmWrap" role="button" tabindex="0" aria-label="Map"><canvas id="mm" width="104" height="104"></canvas></div>
-    <div class="icons"><button class="ib card" id="zoB" aria-label="Zoom out">−</button><button class="ib card" id="ziB" aria-label="Zoom in">+</button></div><div class="icons"><button class="ib card" id="menuB">Bag</button></div><div class="icons"><button class="ib card" id="musB" aria-label="Pause music" aria-pressed="false">♪ On</button></div></div>
+    <div class="icons"><button class="ib card" id="zoB" aria-label="Zoom out">−</button><button class="ib card" id="ziB" aria-label="Zoom in">+</button></div><div class="icons"><button class="ib card" id="menuB">Bag</button></div><div class="icons"><button class="ib card" id="musB" aria-label="Turn the radio on" aria-pressed="false">Radio</button></div></div>
   <div id="obj" class="card" hidden></div><div id="banner"></div><div id="street"></div><div id="tag" class="card" hidden></div><div id="toast" class="card"></div>
   <div id="stL" class="stick"><b>MOVE</b><i></i></div><div id="stR" class="stick"><b>LOOK</b><i></i></div>
   <div id="btns"><button class="rb" id="bU" aria-label="Climb" hidden>UP</button><button class="rb" id="bJ" aria-label="Jump">JUMP</button><button class="rb" id="bB" aria-label="Run or brake">RUN</button><button class="rb" id="bA" aria-label="Interact">A</button></div>

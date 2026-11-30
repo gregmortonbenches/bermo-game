@@ -15,7 +15,7 @@ Wholesome GTA III-style 3D game set in real Bermondsey, London. three.js (0.160,
 - `startGame()` opens an intro dialog that pauses the game; call `closeDlg()` in tests.
 - Tile codes: 0 pavement, 1/7 road, 2 building, 3 water, 5/6 grass/plaza. Walkable = 0, 5, 6.
 - Weather: see the Weather section. Tests: fix the Date, use `DBGWX`, `DBGRAIN`, `DBGH`, `DBGDOW`, `DBGCAM`.
-- Sound is procedural Web Audio: music/sfx/amb buses with trims into a limiter. Driving numbers sit in `DRV_TUNE` (vehicles.js). Keep new sounds quiet; measure with `sndRms()`.
+- Sound effects are procedural Web Audio: sfx/amb buses with trims into a limiter. The only music is the radio (Greg asked for the generated jazz to be removed, 2026-11-30). Driving numbers sit in `DRV_TUNE` (vehicles.js). Keep new sounds quiet; measure with `sndRms()`.
 - Headless swiftshader timings are not representative of phones.
 - Memory: iPhones kill the tab around 1 GB. Geometry builders (`GB()`/`VB()` in r3d.js) store into growing Float32Arrays (`FA`), never plain JS arrays; pass them to three.js with `F32(x.p)`. Check load memory with CDP `Performance.getMetrics` (JSHeapTotalSize); it was 1312 MB peak with plain arrays and is about 109 MB now.
   - JSHeapTotalSize does NOT count typed arrays: the world is ~7.6M vertices (~250 MB of vertex data, CPU copy plus GPU copy). `mesh()` frees each static geometry's CPU array after upload (`onUpload`) and `R3.warm()` (called from core.js after build) draws one unculled frame so everything uploads. Never read `.attributes.*.array` of a `mesh()` geometry later. Context restore reloads the page. Measure the renderer process RSS after a forced `HeapProfiler.collectGarbage` (about 976 -> 852 MB in swiftshader); swiftshader RSS is inflated, so this is a relative number only.
@@ -37,6 +37,6 @@ The sun is the real one for the date and time (`sunAt()` in r3d.js, London 51.5 
 - `js/busdata.js` is generated: `python3 tools/bus/build.py` (route stop lists live in that script, matched to `data.json` stops). `js/buses.js` drives them; a bus is a traffic car with `rt` (route index) and `li` (leg).
 
 ## Radio and parachute
-- `js/radio.js`: car radio from the Radio Browser directory (BAG menu, T = next station). Plays in a vehicle and as headphones on foot, silences the jazz.
+- `js/radio.js`: car radio from the Radio Browser directory (BAG menu, T = next station). Plays in a vehicle and as headphones on foot; the corner Radio button (or N) switches it.
 - `js/chute.js`: freefall then automatic parachute (jump out of the helicopter, leap from a roof edge). Low fences (`FLOW` grid in r3d.js, `hitJ` in core.js) can be cleared with a jump.
 - three.js hides an object only when `visible === false`: never set `.visible` to undefined.

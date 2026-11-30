@@ -1,4 +1,4 @@
-/* GTA Bermondsey: Sound effects and the gentle jazz trio, all made live with Web Audio (no audio files).
+/* GTA Bermondsey: Sound effects, all made live with Web Audio (no audio files). Music comes from the radio (js/radio.js).
    Classic script sharing one global scope with the other js/ files; load order is set in index.html. */
 function sfxCtx(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
 function sfxCrunch(k){const a=sfxCtx();if(!a)return;try{const t=a.currentTime,n=a.createBufferSource(),L=a.sampleRate*.4|0,b=a.createBuffer(1,L,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.5);n.buffer=b;
@@ -6,72 +6,22 @@ function sfxCrunch(k){const a=sfxCtx();if(!a)return;try{const t=a.currentTime,n=
   const o=a.createOscillator(),og=a.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(40,t+.2);og.gain.setValueAtTime(.05+.22*k,t);og.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(og);og.connect(sndBus(a).sfx);o.start(t);o.stop(t+.3)}catch(e){}}
 function sfxHorn(dist,len){const a=sfxCtx();if(!a)return;try{const t=a.currentTime+.05+Math.random()*.15,v=clamp(.07*(1-dist/90),0,.07);if(v<=.004)return;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1500;const g=a.createGain();
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+len);g.gain.linearRampToValueAtTime(0,t+len+.05);f.connect(g);g.connect(sndBus(a).sfx);for(const hz of[392,494]){const o=a.createOscillator();o.type='square';o.frequency.value=hz;o.connect(f);o.start(t);o.stop(t+len+.1)}}catch(e){}}
-/* ---------- gentle jazz: a small trio generated live with Web Audio (no audio files) ----------
-   swing ride + brushes, walking upright bass, soft electric-piano comping and the odd vibraphone phrase over a 16-bar tune in F */
-const MUS={on:true,run:false,beat:0,next:0,timer:null,out:null,rev:null,nz:null,lastMel:-99};
-try{MUS.on=localStorage.getItem('gtab-music')!=='off'}catch(e){}
-const JZ_FORM=['F^','F^','D-','D-','G-','G-','C7','C7','A-','D7','G-','C7','F^','D-','G-','C7','F^','F^','F7','F7','B^','B^','B-','E7','A-','D7','G-','C7','F6','F6','G-','C7'];
-const JZ_ROOT={F:5,D:2,G:7,C:0,A:9,B:10,E:3},JZ_Q={'^':[0,4,7,11,14],'-':[0,3,7,10,14],'7':[0,4,7,10,14],'6':[0,4,7,9,14]};
-const jzChord=i=>{const c=JZ_FORM[(i%JZ_FORM.length+JZ_FORM.length)%JZ_FORM.length];return{r:JZ_ROOT[c[0]],q:JZ_Q[c.slice(1)]}};
-const mHz=m=>440*Math.pow(2,(m-69)/12);
-function musInit(){if(MUS.out)return;
-  const comp=AC.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.connect(sndBus(AC).mus);
-  MUS.out=AC.createGain();MUS.out.gain.value=0;const tone=AC.createBiquadFilter();tone.type='lowpass';tone.frequency.value=3200;tone.Q.value=.5;MUS.out.connect(tone);tone.connect(comp);
-  // small room reverb from a decaying noise impulse
-  const L=AC.sampleRate*1.6|0,ir=AC.createBuffer(2,L,AC.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}
-  MUS.rev=AC.createConvolver();MUS.rev.buffer=ir;const wet=AC.createGain();wet.gain.value=.34;MUS.rev.connect(wet);wet.connect(MUS.out);
-  const nb=AC.createBuffer(1,AC.sampleRate|0,AC.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;MUS.nz=nb}
-function jzSend(node,dry,wet){const a=AC.createGain();a.gain.value=dry;node.connect(a);a.connect(MUS.out);if(wet){const b=AC.createGain();b.gain.value=wet;node.connect(b);b.connect(MUS.rev)}}
-function jzNoise(t,dur,type,freq,q,vol){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=MUS.nz;f.type=type;f.frequency.value=freq;f.Q.value=q;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.01,dur*.3));g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(f);f.connect(g);jzSend(g,1,.4);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
-function jzBass(t,m,dur,vol){const o=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='triangle';o2.type='sine';o.frequency.setValueAtTime(mHz(m)*1.01,t);o.frequency.exponentialRampToValueAtTime(mHz(m),t+.05);o2.frequency.value=mHz(m);
-  f.type='lowpass';f.frequency.setValueAtTime(600,t);f.frequency.exponentialRampToValueAtTime(260,t+.25);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.025);g.gain.exponentialRampToValueAtTime(vol*.4,t+.25);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
-  o.connect(f);o2.connect(f);f.connect(g);jzSend(g,1,.12);for(const x of[o,o2]){x.start(t);x.stop(t+dur+.05)}}
-function jzKey(t,m,dur,vol){// electric piano: sine carrier with a decaying bell-like modulator
-  const c=AC.createOscillator(),md=AC.createOscillator(),mg=AC.createGain(),g=AC.createGain(),f=AC.createBiquadFilter();c.frequency.value=mHz(m);md.frequency.value=mHz(m);
-  mg.gain.setValueAtTime(mHz(m)*.7,t);mg.gain.exponentialRampToValueAtTime(mHz(m)*.08,t+.5);md.connect(mg);mg.connect(c.frequency);f.type='lowpass';f.frequency.value=1500;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(vol*.4,t+.35);g.gain.exponentialRampToValueAtTime(.0005,t+dur);c.connect(f);f.connect(g);jzSend(g,1,.5);for(const x of[c,md]){x.start(t);x.stop(t+dur+.05)}}
-function jzVibe(t,m,dur,vol){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),tr=AC.createOscillator(),tg=AC.createGain(),g2=AC.createGain();o.frequency.value=mHz(m);o2.frequency.value=mHz(m)*4;g2.gain.value=.08;
-  tr.frequency.value=5.2;tg.gain.value=vol*.25;tr.connect(tg);tg.connect(g.gain);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
-  o.connect(g);o2.connect(g2);g2.connect(g);jzSend(g,.9,.7);for(const x of[o,o2,tr]){x.start(t);x.stop(t+dur+.05)}}
-function jzBeat(b,t,bt){const sw=bt*.66,bar=b>>2,beat=b&3,ch=jzChord(b>>1),nx=jzChord((b>>1)+1),R=Math.random;
-  // drums: ride "ding, ding-a ding", feathered on 2 and 4 with the hat foot, brush swish
-  jzNoise(t,.45,'bandpass',4800+R()*400,1.4,.018+(beat&1)*.004);if(beat&1&&R()<.6)jzNoise(t+sw,.22,'bandpass',5000,1.4,.01);
-  jzNoise(t,bt*.95,'bandpass',1900,.5,.006);
-  // walking bass: root on 1, chord tones, chromatic approach into the next chord
-  const root=36+ch.r-(ch.r>7?12:0);let m;if(beat==0)m=root;else if(beat==1)m=root+[ch.q[1],ch.q[2],12][R()*3|0];else if(beat==2)m=root+[ch.q[2],7,ch.q[1],0][R()*4|0];else{const nr=36+nx.r-(nx.r>7?12:0);m=nr+(R()<.5?1:-1)}
-  jzBass(t,m,bt*.95,.17);
-  // piano comping: rootless voicings around middle C, sparse Charleston-ish rhythm
-  const voice=[ch.q[1],ch.q[3],ch.q[4],ch.q[2]].map(x=>57+(((ch.r+x)%12-57)%12+12)%12);
-  const hit=(beat==0&&R()<.6)||(beat==2&&R()<.2);const anti=beat==3&&R()<.15;
-  if(hit)for(const n of voice)jzKey(t+R()*.03,n,bt*2.2,.028);if(anti)for(const n of voice)jzKey(t+sw+R()*.02,n,bt*1.2,.02);
-  // vibraphone: a short phrase of chord tones now and then (every few bars), with space between
-  if(beat==0&&bar-MUS.lastMel>=8&&R()<.3)MUS.lastMel=bar;
-  if(bar-MUS.lastMel<2){const scale=ch.q.map(x=>72+((ch.r+x)%12));if(R()<.45)jzVibe(t+(R()<.5?0:sw),scale[R()*scale.length|0],bt*1.8,.026)}}
-function musTick(){if(!MUS.run||!AC)return;const bt=60/78;while(MUS.next<AC.currentTime+.35){jzBeat(MUS.beat,MUS.next,bt);MUS.beat++;MUS.next+=bt}}
-function musStart(){if(!MUS.on)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();musInit();if(MUS.run)return;MUS.run=true;MUS.beat=0;MUS.next=AC.currentTime+.15;
-  MUS.out.gain.cancelScheduledValues(AC.currentTime);MUS.out.gain.setValueAtTime(MUS.out.gain.value,AC.currentTime);MUS.out.gain.linearRampToValueAtTime(.4,AC.currentTime+5);MUS.timer=setInterval(musTick,90)}catch(e){}}
-function musStop(){MUS.run=false;clearInterval(MUS.timer);if(AC&&MUS.out){MUS.out.gain.cancelScheduledValues(AC.currentTime);MUS.out.gain.setValueAtTime(MUS.out.gain.value,AC.currentTime);MUS.out.gain.linearRampToValueAtTime(0,AC.currentTime+.6)}}
-function musBtn(){const b=document.getElementById('musB');if(!b)return;b.textContent=MUS.on?'♪ On':'♪ Off';b.classList.toggle('off',!MUS.on);b.setAttribute('aria-label',MUS.on?'Pause music':'Play music');b.setAttribute('aria-pressed',String(!MUS.on))}
-function toggleMusic(){MUS.on=!MUS.on;try{localStorage.setItem('gtab-music',MUS.on?'on':'off')}catch(e){}if(MUS.on)musStart();else musStop();musBtn();toast(MUS.on?'Music on: a bit of gentle jazz.':'Music paused. Tap ♪ to bring it back.')}
-document.getElementById('musB').addEventListener('click',e=>{e.preventDefault();toggleMusic()});musBtn();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(MUS.run)musStop(),MUS.paused=1}else if(MUS.paused){MUS.paused=0;if(started)musStart()}});
-function menuDlg(){dlg('menu',{who:'MENU',title:'YOUR BAG',text:`${esc(bagStr())}<br><span style="opacity:.7">${esc(wxLine())}</span><br><br>Cash £${Math.floor(S.cash)} · Tin £${S.fund}/${GOAL} · Kind acts ${S.kind||0}<br><br><span style="opacity:.5;font-size:11px">Map data © OpenStreetMap contributors · Mapillary · Building heights: Environment Agency LiDAR (Open Government Licence) · Weather: Open-Meteo · Radio: Radio Browser</span>`,opts:[['Route planner',destDlg],[`Music: ${MUS.on?'on':'off'}`,()=>{toggleMusic();menuDlg()}],[`Vibration: ${HAPT.on?'on':'off'}`,()=>{toggleHaptic();menuDlg()}],['Sound levels',mixDlg],[qualityLabel(),()=>{qualityNext();menuDlg()}],[`Speed readout: ${PERF.show?'on':'off'}`,()=>{readoutToggle();menuDlg()}],[radioLabel(),radioDlg],['Close',()=>{}]]})}
+function menuDlg(){dlg('menu',{who:'MENU',title:'YOUR BAG',text:`${esc(bagStr())}<br><span style="opacity:.7">${esc(wxLine())}</span><br><br>Cash £${Math.floor(S.cash)} · Tin £${S.fund}/${GOAL} · Kind acts ${S.kind||0}<br><br><span style="opacity:.5;font-size:11px">Map data © OpenStreetMap contributors · Mapillary · Building heights: Environment Agency LiDAR (Open Government Licence) · Weather: Open-Meteo · Radio: Radio Browser</span>`,opts:[['Route planner',destDlg],[radioLabel(),radioDlg],[`Vibration: ${HAPT.on?'on':'off'}`,()=>{toggleHaptic();menuDlg()}],['Sound levels',mixDlg],[qualityLabel(),()=>{qualityNext();menuDlg()}],[`Speed readout: ${PERF.show?'on':'off'}`,()=>{readoutToggle();menuDlg()}],['Close',()=>{}]]})}
 
 
 /* ---------- soundscape: engines, footsteps, ambience, surfaces and the mixer (all Web Audio, no audio files) ----------
-   Three buses (music, effects, ambience) go through one limiter. sndUpdate() runs every frame from the loop and never throws. */
+   Two buses (effects, ambience) go through one limiter; the radio's level is mix.mus. sndUpdate() runs every frame from the loop and never throws. */
 const SND={mix:{mus:1,sfx:.7,amb:.7},trim:{mus:1,sfx:.5,amb:.4},bus:null,ok:false,nb:null,eng:null,rot:null,v:{},nx:{},z:{tr:0,rain:0,wat:0,mur:0},park:false,thames:false,railD:999,hr:12,foot:0,st:0,stn:0,ecat:'',err:null,cache:{}};
 try{const m=JSON.parse(localStorage.getItem('gtab-mix')||'null');if(m)for(const k in SND.mix)if(typeof m[k]=='number')SND.mix[k]=clamp(m[k],0,1)}catch(e){}
 const MIXL=[[1,'full'],[.7,'medium'],[.35,'low'],[0,'off']];
 const mixIdx=v=>{let b=0;MIXL.forEach((m,i)=>{if(Math.abs(m[0]-v)<Math.abs(MIXL[b][0]-v))b=i});return b};
 function mixCycle(k){SND.mix[k]=MIXL[(mixIdx(SND.mix[k])+1)%MIXL.length][0];try{localStorage.setItem('gtab-mix',JSON.stringify(SND.mix))}catch(e){}if(SND.bus&&k!='mus')SND.bus[k].gain.setTargetAtTime(SND.mix[k]*SND.trim[k],AC.currentTime,.05)}
 function mixDlg(){const row=(k,n)=>[`${n}: ${MIXL[mixIdx(SND.mix[k])][1]}`,()=>{mixCycle(k);mixDlg()}];
-  dlg('menu',{who:'SOUND',title:'LEVELS',text:'Tap a line to turn it up or down.',opts:[row('mus','Music'),row('sfx','Effects'),row('amb','Ambience'),['Back',menuDlg]]})}
+  dlg('menu',{who:'SOUND',title:'LEVELS',text:'Tap a line to turn it up or down.',opts:[row('mus','Radio'),row('sfx','Effects'),row('amb','Ambience'),['Back',menuDlg]]})}
 function sndBus(a){a=a||AC;if(!a)return null;if(SND.bus&&SND.bus.ctx===a)return SND.bus;
   const sum=a.createGain(),lim=a.createDynamicsCompressor(),an=a.createAnalyser();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=10;lim.attack.value=.003;lim.release.value=.15;an.fftSize=1024;
   sum.connect(lim);lim.connect(a.destination);lim.connect(an);const mk=k=>{const g=a.createGain();g.gain.value=SND.mix[k]*SND.trim[k];g.connect(sum);return g};
-  return SND.bus={ctx:a,sum,an,sfx:mk('sfx'),amb:mk('amb'),mus:mk('mus')}}
+  return SND.bus={ctx:a,sum,an,sfx:mk('sfx'),amb:mk('amb')}}
 function sndRms(){const B=SND.bus;if(!B)return 0;const d=new Float32Array(B.an.fftSize);B.an.getFloatTimeDomainData(d);let s=0,pk=0;for(const x of d){s+=x*x;pk=Math.max(pk,Math.abs(x))}return{rms:Math.sqrt(s/d.length),peak:pk}}
 const sA=()=>{const a=sfxCtx();if(!a)return null;if(!SND.ok)sndInit(a);return SND.ok?a:null};
 function nz(a,dur,ft,fr,q,gain,bus,t0,sweep){const s=a.createBufferSource();s.buffer=SND.nb;const f=a.createBiquadFilter();f.type=ft;f.frequency.setValueAtTime(fr,t0);if(sweep)f.frequency.exponentialRampToValueAtTime(sweep,t0+dur);f.Q.value=q||.8;
@@ -127,7 +77,7 @@ function sndScan(p,hr){const z={tr:0,rain:0,wat:0,mur:0};let s=0;for(const c of 
   const R2=SND.cache.rail||(SND.cache.rail=(()=>{const o=[];for(const l of (WD.rail||[]))for(let i=0;i<l.length;i+=2)o.push(l[i],l[i+1]);return o})());let bd=1e9;for(let i=0;i<R2.length;i+=2){const d=Math.abs(R2[i]-p.x)+Math.abs(R2[i+1]-p.y);if(d<bd)bd=d}SND.railD=bd}
 function sndUpdate(f){try{const a=AC;if(!a)return;if(!SND.ok){sndInit(a);return}const B=SND.bus,now=a.currentTime,on=started&&!paused&&ready&&!document.hidden&&a.state=='running';
   const T=(p,v,tc)=>p.setTargetAtTime(v,now,tc||.08),p=pos(),c=pl.car,ty=c?c.type:'',ct=c?TYPES[ty]:null,v=c?Math.abs(c.v||0):0,r=ct?clamp(v/ct.max,0,1):0,hr=hourNow();
-  T(B.mus.gain,SND.mix.mus*(typeof DL!='undefined'&&DL?.55:1)*(radPlaying()?0:1),.3);radTick();
+  radTick();
   if(fr%24==0&&started)sndScan(p,hr);
   const light=ty=='bike'||ty=='ebike'||ty=='scooter'||ty=='courier',road=!!c&&ty!='heli'&&!light,e=SND.eng;let eg=0;
   if(on&&c&&ty!='heli'){const cat=light?'light':'road';SND.ecat=cat;
