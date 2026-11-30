@@ -272,3 +272,9 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## Radio only (2026-11-30, asked for by Greg)
 - The generated jazz trio is removed. The corner button is now Radio: on and off, back to the last station; the first time it opens the station list. The "Music" level in Sound levels is now "Radio". Offline there is no music.
+
+## Building colours (30 Nov 2026)
+- Street View check of 14 random buildings: most blocks of flats are yellow London stock brick, not the brown brick the game gave every block; red-brick houses were being drawn dull brown.
+- New `flatsY` wall (yellow stock version of the flats facade); about 60% of blocks of flats use it (by building hash), the rest keep brown.
+- Photo colour tint (`rgb` from Mapillary) now ignored when the sample is dark (sum < 210) and pulls only half as hard (clamped 0.78-1.3). The old tint darkened ~800 buildings by over 30%.
+- Not fixed: per-building truth. Which blocks are yellow vs brown is a hash split, not measured.
