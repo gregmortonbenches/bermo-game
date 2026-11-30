@@ -1115,7 +1115,7 @@ function personMesh(o){const g=new THREE.Group(),b=new THREE.Group();g.add(b);co
     if(!coat&&!skirt&&top!='hoodie'&&rr()<.5){addLoft(V,[[1.045,.116,.17],[1.085,.116,.17]],'#201a16',12);addBox(V,.02,.03,.045,.115,1.065,0,'#c8b070')}
     if(coat){addLoft(HM,[[.6,.148,.2],[.8,.134,.19],[1.0,.125,.178],[1.12,.12,.17]],coat,12);addBox(HM,.012,.62,.07,.128,.98,0,shadeHex(coat,-.18))}
     if(skirt)addLoft(HM,[[.52,.17,.245],[.75,.155,.222],[.95,.13,.19],[1.06,.115,.17]],trs,12);
-    const tc=coat||shirt;addLoft(V,[[1.06,.112,.162,0],[1.2,.116,.164,.006],[1.32,.128,.184,.012],[1.41,.122,.198,.008],[1.46,.1,.188,0],[1.5,.074,.135,-.004],[1.525,.056,.07,-.002]],tc,14);
+    const tc=coat||shirt;addLoft(V,[[1.06,.112,.162,0],[1.2,.116,.164,.006],[1.32,.128,.184,.012],[1.41,.118,.19,.008],[1.45,.102,.174,.002],[1.485,.082,.136,-.003],[1.51,.064,.092,-.004],[1.527,.052,.062,-.002]],tc,14);
     if(coat){addBox(V,.012,.2,.06,.122,1.38,0,shirt);for(const s of[-1,1])addBox(V,.014,.19,.034,.124,1.4,s*.05,shadeHex(coat,.14),s*.1);addLoft(V,[[1.49,.075,.098],[1.54,.062,.07]],shadeHex(coat,.14),12)}
     else{addLoft(V,[[1.505,.064,.076],[1.532,.056,.062]],top=='collar'?shadeHex(shirt,.3):lsh,12);
       if(top=='zip')addBox(V,.008,.38,.012,.13,1.26,0,dsh);
@@ -1168,15 +1168,16 @@ function personMesh(o){const g=new THREE.Group(),b=new THREE.Group();g.add(b);co
     k.add(vmesh(S,false));p.add(k);p.userData.k=k;b.add(p);return p};
   const lL=leg(-.088),lR=leg(.088);
   const arm=(z)=>{const p=new THREE.Group();p.position.set(0,1.43,z);const L=VB(),sl=!coat&&(o.shorts||o.shortSleeve||(M>=4&&M<=8&&top!='hoodie')),sc=coat||shirt,d=z>0?-1:1;
-    addEll(L,.056,.05,.054,0,-.026,d*.01,sc,10,6);
-    if(sl){addLoft(L,[[-.015,.059,.058],[-.15,.054,.053]],sc,10);addLoft(L,[[-.145,.043,.043],[-.32,.039,.039]],skin,10);addEll(L,.039,.039,.039,0,-.32,0,skin,8,4)}
-    else{addLoft(L,[[-.015,.059,.058],[-.18,.052,.05],[-.32,.046,.045]],sc,10);addEll(L,.046,.046,.045,0,-.32,0,sc,8,4)}p.add(vmesh(L,false));
+    /* the top of the sleeve is a rounded cap leaning into the torso, so the shoulder line runs smoothly off the neck */
+    const cap=[[.042,.012,.01,0,d*.046],[.032,.03,.025,0,d*.034],[.012,.044,.037,0,d*.021],[-.022,.052,.045,0,d*.01],[-.07,.052,.047,0,d*.003]];
+    if(sl){addLoft(L,[...cap,[-.15,.049,.047]],sc,10);addLoft(L,[[-.145,.043,.043],[-.32,.039,.039]],skin,10);addEll(L,.039,.039,.039,0,-.32,0,skin,8,4)}
+    else{addLoft(L,[...cap,[-.18,.049,.047],[-.32,.045,.044]],sc,10);addEll(L,.046,.046,.045,0,-.32,0,sc,8,4)}p.add(vmesh(L,false));
     const e=new THREE.Group();e.position.set(0,-.32,0);const F=VB();
     if(sl)addLoft(F,[[0,.039,.039],[-.1,.038,.036],[-.26,.025,.024]],skin,10);else{addLoft(F,[[0,.045,.044],[-.13,.042,.04],[-.25,.033,.031]],sc,10);addLoft(F,[[-.228,.038,.036],[-.26,.037,.035]],shadeHex(sc,-.14),10);addLoft(F,[[-.255,.024,.022],[-.28,.023,.021]],skin,8)}
     if(o.kind=='boxer')addEll(F,.11,.12,.1,.03,-.36,0,'#e02020',10,6);else{
       addLoft(F,[[-.265,.026,.018,.002],[-.3,.035,.022,.006],[-.335,.033,.021,.012],[-.37,.022,.016,.022],[-.39,.007,.007,.031]],skin,10);addLoft(F,[[-.28,.012,.012,.026,d*.012],[-.31,.011,.011,.044,d*.018],[-.34,.006,.006,.05,d*.018]],skin,6)}
     e.add(vmesh(F,false));p.add(e);p.userData.e=e;b.add(p);return p};
-  const aL=arm(-.218),aR=arm(.218);
+  const aL=arm(-.208),aR=arm(.208);
   if(o.kid)head.scale.setScalar(1.17);
   g.scale.set(hgt,hgt,hgt*wid);
   if(me)g.traverse(m=>{m.frustumCulled=false});
