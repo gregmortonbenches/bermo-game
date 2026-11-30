@@ -247,3 +247,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Rain puddles have soft edges: the alpha-map canvas needs a black ground, or every painted pixel reads as solid.
 - Window-sill plants find the real sill (glazing bars are skipped; no sill in reach, no plant).
 - `grass` and `lawn` have their own shader hook (`lawnPatches`, calls `terrPatch` first): broad world-space patches of deeper and drier green. No geometry or textures. Not checked on a phone.
+
+## Real shopfronts (2026-11-30)
+- The random generic shopfronts on every wall near a shop are gone. Each real shop from the map data (`data.json`, OpenStreetMap-derived) gets one front on its street wall, dressed for its trade, with its name painted on the fascia (440 placed; `R3DBG.shopList`). Hand-modelled fronts are kept; shops with no suitable wall or a non-shop type get none. Floating name tags hide while a painted shop is open.
+- One cafe name is toned down in `data.json` (shown as "F-Coffee").
+- Plant sill search samples at mip level 0. Not checked on a phone.
