@@ -283,3 +283,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Christmas light strings hang on dark wires, fixed to the nearest house front within about 11 m, else to a slim pole on the pavement (`R3DBG.xmasPoles`).
 - Buildings tagged `houseboat` (25 on the moorings) are built as boats by `houseboat()` in r3d.js instead of brick houses standing in the river. Collision grid and building list unchanged.
 - Parked-car paints have no near-black any more and carry a faint sky sheen.
+
+## River banks and tree bark (2026-12-01, play-test round 36)
+- `riverBanks()` in r3d.js: LiDAR heights rose through the Thames as pale square slabs (round boats, along both banks, over the Tower Bridge roadway). Height cells well out in the water drop to river level, the ground is cut along the river edge by a discard shader used only on the cells that touch it, and a stone embankment wall closes the gap. Visual only. Not checked on a phone.
+- `bark()` in r3d.js: patched bark on pale London planes, dark dashes on silver birches (shader only, fades with distance).
+

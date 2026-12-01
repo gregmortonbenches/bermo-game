@@ -171,6 +171,13 @@ const dash=ctex(64,16,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#f4f2ea';g.fil
 const SEE={uSee:{value:new THREE.Vector4()}};
 function seeThru(sh){terrPatch(sh);Object.assign(sh.uniforms,SEE);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uSee;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 if(uSee.w>0.0&&vViewPosition.z<-uSee.z-1.3){float k_=vViewPosition.z/-uSee.z,r_=max(.55,uSee.w*k_),d_=length((-vViewPosition.xy-uSee.xy*k_)*vec2(.8,1.0)),a_=1.0-smoothstep(r_*.65,r_,d_);if(a_*.86>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;}`)}
+/* bark on trunks and branches: pale London planes get their olive-and-cream patches (plain cream trunks read as plastic poles), white birches their dark dashes. Chosen by how pale the bark colour is; fades out with distance. Shader only */
+function bark(sh){seeThru(sh);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBk;').replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nvBk=(instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\nvBk=transformed;\n#endif');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBk;float bkH(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}float bkN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec2 o=vec2(0.0,1.0);return mix(mix(mix(bkH(i),bkH(i+o.yxx),f.x),mix(bkH(i+o.xyx),bkH(i+o.yyx),f.x),f.y),mix(mix(bkH(i+o.xxy),bkH(i+o.yxy),f.x),mix(bkH(i+o.xyy),bkH(i+o.yyy),f.x),f.y),f.z);}').replace('#include <color_fragment>',`#include <color_fragment>
+{float l_=dot(diffuseColor.rgb,vec3(.3,.6,.1));if(l_>.22){float near_=1.0-smoothstep(30.0,70.0,length(vViewPosition)),birch_=step(.58,l_);
+ diffuseColor.rgb*=mix(vec3(.74,.72,.67),vec3(.8),birch_);
+ if(birch_>.5)diffuseColor.rgb*=1.0-.72*near_*smoothstep(.62,.7,bkN(mod(vBk,289.0)*vec3(3.0,9.0,3.0)));
+ else{float a_=bkN(mod(vBk,289.0)*vec3(4.5,2.2,4.5)),b_=bkN(mod(vBk,289.0)*vec3(7.0,4.0,7.0)+17.0);diffuseColor.rgb*=mix(vec3(1.0),vec3(.62,.65,.5),near_*smoothstep(.5,.57,a_));diffuseColor.rgb*=1.0+.22*near_*smoothstep(.62,.68,b_);}}}`)}
 const M=o=>new THREE.MeshLambertMaterial(o),M2=o=>M({...o,side:THREE.DoubleSide}),PO=n=>({polygonOffset:true,polygonOffsetFactor:n,polygonOffsetUnits:n});
 // night windows: only the window panes glow (not the brick), and each window is on or off and warm or cool at random
 function litWindows(sh){terrPatch(sh);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
@@ -311,6 +318,36 @@ const segD=(x,z,p)=>{let b=1e9;for(let i=0;i<p.length-1;i++){const [x0,z0]=p[i],
 const cen=P=>[P.reduce((a,p)=>a+p[0],0)/P.length,P.reduce((a,p)=>a+p[1],0)/P.length];
 function override(nm,P){if(nm=='St James')return'jchurch';if(nm=='Anchor Brewhouse')return'ware';{const [cx,cz]=cen(P);if(hyp(cx-778*K,cz-1842*K)<3)return'alaska'}if(nm=='Kagyu Samye Dzong London')return'lib';if(nm=='Fashion and Textile Museum')return'ftm';if(nm=='St Mary Magdalen')return'church';if(nm=='The Lalit London')return'red'/* the old St Olave's school on Tooley Street: Victorian red brick, not a modern block */;if(WARES.has(nm))return'ware';
   const [cx,cz]=cen(P);if(MANZEB&&hyp(cx-MANZEB[0],cz-MANZEB[1])<.01)return'red';if(SHADSEG&&segD(cx,cz,SHADSEG)<20)return'ware';return null}
+/* The Thames and its docks. The LiDAR heights include boats, piers and quay blocks, so the ground (and the houseboats) rose through the water as pale square slabs. Here the height cells well out in the water drop to river level, the ground is cut exactly along the river's edge (only in the cells that touch it, so the rest of the ground keeps its cheap shader) and a stone embankment wall closes the gap. Road bridges are left as they were. Visual only: the walking grid is untouched. */
+function riverBanks(WD){if(!TERR.has)return null;const S=2,w=Math.ceil(W/S),h=Math.ceil(H/S),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});
+  const path=f=>{g.beginPath();for(let i=0;i<f.length;i+=2)i?g.lineTo(f[i]/S,f[i+1]/S):g.moveTo(f[i]/S,f[i+1]/S)};
+  const rivers=WD.water.filter(f=>{for(let i=1;i<f.length;i+=2)if(f[i]<=300)return true;return false});
+  g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';for(const f of rivers){path(f);g.closePath();g.fill()}
+  g.strokeStyle='#000';g.lineCap=g.lineJoin='round';for(const r of WD.r){path(r[0]);g.lineWidth=(r[1]+9)/S;g.stroke()}for(const f of WD.foot){path(f);g.lineWidth=4/S;g.stroke()}
+  /* on a bridge the coarse ground also poked up through the roadway: cut it from under the carriageway there (the road surface covers the hole) */
+  g.save();g.beginPath();for(const f of rivers){for(let i=0;i<f.length;i+=2)i?g.lineTo(f[i]/S,f[i+1]/S):g.moveTo(f[i]/S,f[i+1]/S);g.closePath()}g.clip();g.strokeStyle='#fff';g.lineCap='butt';for(const r of WD.r){path(r[0]);g.lineWidth=Math.max(0,r[1]-1.5)/S;g.stroke()}g.restore();
+  const d=g.getImageData(0,0,w,h).data,M=new Uint8Array(w*h);for(let i=0;i<M.length;i++)M[i]=d[i*4];c.width=c.height=0;
+  const wet=(x,y)=>{const i=cl(x/S|0,0,w-1),j=cl(y/S|0,0,h-1);return M[j*w+i]>127};
+  /* lower the height cells whose surroundings are all water */
+  const nx=TERR.n.x,ny=TERR.n.y,D=TERR.d,C=TERR.cell,low=Math.round((-.34-TERR.tmin)/TERR.ts*255);let sunk=0;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(D[k]<=low)continue;const x=i*C/K,y=j*C/K;if(x>W+8||y>H+8||!wet(x,y))continue;let all=true;for(let dy=-12;dy<=12&&all;dy+=3)for(let dx=-12;dx<=12;dx+=3)if(dx*dx+dy*dy<=144&&!wet(x+dx,y+dy)){all=false;break}if(all){D[k]=low;sunk++}}
+  TERR.tex.needsUpdate=true;
+  /* embankment wall: top follows the ground mesh exactly (two triangles per height cell), darker below the tide line */
+  const ht=(x,z)=>{const fx=cl(x/C,0,nx-1.001),fz=cl(z/C,0,ny-1.001),i=fx|0,j=fz|0,a=fx-i,b=fz-j,v=(jj,ii)=>TERR.tmin+TERR.ts/255*D[jj*nx+ii];return a+b<=1?v(j,i)+a*(v(j,i+1)-v(j,i))+b*(v(j+1,i)-v(j,i)):v(j+1,i+1)+(1-a)*(v(j+1,i)-v(j+1,i+1))+(1-b)*(v(j,i+1)-v(j+1,i+1))};
+  const V=VB(),tr=(a,b,e,n)=>{for(const q of [a,b,e]){V.p.v3(q);V.n.v3(n);V.c.p3(_c.r,_c.g,_c.b)}};
+  for(const f of rivers){const P=pl2(f);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dz=b[1]-a[1],L=hyp(dx,dz);if(L<.05)continue;
+      const mx=(a[0]+b[0])/2/K,my=(a[1]+b[1])/2/K;if(mx<3||my<3||mx>W-3||my>H-3)continue;/* the map edge is not a bank */
+      const n=Math.ceil(L/2);for(let s=0;s<n;s++){const x0=a[0]+dx*s/n,z0=a[1]+dz*s/n,x1=a[0]+dx*(s+1)/n,z1=a[1]+dz*(s+1)/n,t0=ht(x0,z0)+.03,t1=ht(x1,z1)+.03;if(t0<.12&&t1<.12)continue;
+        const nn=[dz/L,0,-dx/L],band=(l0,l1,u0,u1,col)=>{_c.set(col);const A=[x0,l0,z0],B=[x1,l1,z1],E=[x1,u1,z1],F=[x0,u0,z0];tr(A,B,E,nn);tr(A,E,F,nn)},m0=Math.min(.65,t0),m1=Math.min(.65,t1);
+        band(-.5,-.5,m0,m1,'#4a4c42');if(t0>m0||t1>m1)band(m0,m1,Math.max(m0,t0),Math.max(m1,t1),'#928a7c')}}}
+  if(V.p.length){const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});mat.userData.noTerrain=true;const m=new THREE.Mesh(vgeo(V),mat);m.receiveShadow=true;scene.add(m)}
+  const tex=new THREE.DataTexture(M,w,h,THREE.RedFormat,THREE.UnsignedByteType);tex.unpackAlignment=1;tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
+  R3DBG.river={sunk,wallTris:V.p.length/9};
+  const cut=M2({map:paving});cut.side=THREE.FrontSide;cut.onBeforeCompile=function(sh){terrPatch(sh);sh.uniforms.tRiv={value:tex};sh.uniforms.rivK={value:new THREE.Vector2(1/(w*S*K),1/(h*S*K))};
+    sh.vertexShader='uniform vec2 rivK;varying vec2 vRiv;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRiv=transformed.xz*rivK;');
+    sh.fragmentShader='uniform sampler2D tRiv;varying vec2 vRiv;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vRiv.x>0.&&vRiv.y>0.&&vRiv.x<1.&&vRiv.y<1.&&texture2D(tRiv,vRiv).r>.5)discard;\n#include <map_fragment>')};
+  /* which ground cells (metres) are dry, touch the river, or lie wholly in it */
+  return{mat:cut,cell:(x0,z0,x1,z1)=>{if(x0<0||z0<0||x1>W*K||z1>H*K)return 0;let a=0,n=0;for(let z=z0;z<=z1+.01;z+=(z1-z0)/6)for(let x=x0;x<=x1+.01;x+=(x1-x0)/6){n++;if(wet(x/K,z/K))a++}return a==0?0:a==n?2:1}}}
 function build(WD){
   initWet();
   /* Harris Academy Bermondsey (Southwark Park Road): the school blocks are three to four storeys; one OSM block came through at 33 m and rendered as a glass tower */
@@ -321,13 +358,15 @@ function build(WD){
    const d=g.getImageData(0,0,W,H).data,fb=new Uint8Array(W*H);for(let i=0;i<fb.length;i++)if(d[i*4+3]>110){const x=i%W,y=(i/W)|0;fb[i]=onRoadPx(x,y)?0:1}FB=fb;FLOW=new Uint8Array(W*H)}
   const MW=W*K,MH=H*K;
   terrInit(WD.terrain);
+  const RIV=riverBanks(WD);
   /* ground: one grid at the terrain cell size over the map (so it follows the heights), with a single big quad beyond each edge */
   const gx=[-2000],gz=[-2000];for(let x=0;x<MW;x+=TERR.cell)gx.push(x);gx.push(MW,MW+2000);for(let z=0;z<MH;z+=TERR.cell)gz.push(z);gz.push(MH,MH+2000);
   {const nx=gx.length,nz=gz.length,P=new Float32Array(nx*nz*3),N=new Float32Array(nx*nz*3),UV=new Float32Array(nx*nz*2),I=new Uint32Array((nx-1)*(nz-1)*6);let o=0;
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;P[k*3]=gx[i];P[k*3+2]=gz[j];N[k*3+1]=1;UV[k*2]=gx[i]/4;UV[k*2+1]=gz[j]/4}
-   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=(j+1)*nx+i,c=j*nx+i+1,d=(j+1)*nx+i+1;I.set([a,b,c,c,b,d],o);o+=6}
-   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(UV,2));g.setIndex(new THREE.BufferAttribute(I,1));
-   const ground=new THREE.Mesh(g,MAT.pave);ground.frustumCulled=false;paving.repeat.set(1,1);ground.receiveShadow=true;scene.add(ground)}
+   const SH=[];for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=(j+1)*nx+i,c=j*nx+i+1,d=(j+1)*nx+i+1,k=RIV?RIV.cell(gx[i],gz[j],gx[i+1],gz[j+1]):0;if(!k){I.set([a,b,c,c,b,d],o);o+=6}else if(k==1)SH.push(a,b,c,c,b,d)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(UV,2));g.setIndex(new THREE.BufferAttribute(I.slice(0,o),1));
+   const add=(g,m)=>{const ground=new THREE.Mesh(g,m);ground.frustumCulled=false;ground.receiveShadow=true;scene.add(ground)};paving.repeat.set(1,1);add(g,MAT.pave);
+   if(SH.length){const s=new THREE.BufferGeometry();for(const k of ['position','normal','uv'])s.setAttribute(k,g.attributes[k]);s.setIndex(new THREE.BufferAttribute(new Uint32Array(SH),1));add(s,RIV.mat)}}
   const tile=(x,z)=>Math.floor(x/360)+","+Math.floor(z/360),buckets={},bk=(m,x,z)=>{const k=m+'|'+tile(x,z);return buckets[k]||(buckets[k]=GB())};
   for(const f of WD.green){const P=pl2(f);flat(bk('grass',P[0][0],P[0][1]),P,.02,4)}
   // back gardens and courtyard lawns behind the buildings
@@ -524,7 +563,7 @@ function build(WD){
      ['cone',1,1,1,1,'#5a4434',[.36,.35,.2],null,2],['ico',.8,1,1.2,.8,'#4a4438',[.33,.45,.18],null,2],['ico',1.5,1.35,3.5,1.4,'#5a4a3e',[.25,.45,.28],[.08,.6,.35],.72],
      ['ico',.55,2.2,2.5,1,'#6a6458',[.24,.4,.32],[.15,.7,.5],.76],['ico',.75,1.25,2.2,.9,'#7a7a72',[.27,.45,.3],[.12,.6,.45],.85],['ico',.8,1.35,2.5,.9,'#5a4a40',[.25,.45,.3],[.95,.6,.32],.8],['ico',1,1,3,1,'#5a4a3c',[.27,.4,.3],[.1,.5,.42],.78]];
    const now=new Date(),mo=now.getMonth(),dy=now.getDate(),season=mo==11||mo<2?'w':mo<4?'sp':mo<8?'su':'au',ap=season=='au'?((mo-8)*30+dy)/91:0;
-   const tg=new THREE.CylinderGeometry(.18,.26,3,6),cg=(()=>{const L=[[2.05,0,0,0],[1.45,1.05,-.35,.55],[1.35,-.9,-.5,-.7],[1.25,.1,.75,-.2]].map(([r,x,y,z],i)=>{const g=new THREE.IcosahedronGeometry(r,0).toNonIndexed();g.rotateY(i*1.3);g.rotateX(i*.7);g.translate(x,y,z);return g}),n=L.reduce((a,g)=>a+g.attributes.position.count,0),pos=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;for(const g of L){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count}const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(pos,3));r.setAttribute('normal',new THREE.BufferAttribute(nor,3));return r})(),kg=new THREE.ConeGeometry(2,7,7),tm=M({color:0xffffff}),cm=M({color:0xffffff,flatShading:true});tm.onBeforeCompile=cm.onBeforeCompile=seeThru;
+   const tg=new THREE.CylinderGeometry(.18,.26,3,6),cg=(()=>{const L=[[2.05,0,0,0],[1.45,1.05,-.35,.55],[1.35,-.9,-.5,-.7],[1.25,.1,.75,-.2]].map(([r,x,y,z],i)=>{const g=new THREE.IcosahedronGeometry(r,0).toNonIndexed();g.rotateY(i*1.3);g.rotateX(i*.7);g.translate(x,y,z);return g}),n=L.reduce((a,g)=>a+g.attributes.position.count,0),pos=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;for(const g of L){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count}const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(pos,3));r.setAttribute('normal',new THREE.BufferAttribute(nor,3));return r})(),kg=new THREE.ConeGeometry(2,7,7),tm=M({color:0xffffff}),cm=M({color:0xffffff,flatShading:true});cm.onBeforeCompile=seeThru;tm.onBeforeCompile=bark;
    /* a scatter of fallen leaves, shared by every tree standing on grass in autumn and winter (instanced; own fixed pattern, so the shared random stream is untouched) */
    let LEAFG=null;const leafM=new THREE.MeshLambertMaterial({color:0xffffff}),leafG=()=>{if(LEAFG)return LEAFG;const n=34,P=new Float32Array(n*9),N=new Float32Array(n*9);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<n;i++){const a=r()*6.283,d=.35+r()*r()*2.7,x=Math.cos(a)*d,z=Math.sin(a)*d,b=r()*6.283,l=.13+r()*.1;for(let v=0;v<3;v++){const w=b-v*2.094,e=v?l*.7:l*1.3;P.set([x+Math.cos(w)*e,0,z+Math.sin(w)*e],i*9+v*3);N[i*9+v*3+1]=1}}LEAFG=new THREE.BufferGeometry();LEAFG.setAttribute('position',new THREE.BufferAttribute(P,3));LEAFG.setAttribute('normal',new THREE.BufferAttribute(N,3));return LEAFG};
    // bare branches for trees that have dropped their leaves
