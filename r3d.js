@@ -513,6 +513,8 @@ function build(WD){
   /* real shops: every shop in the map data gets its own front, with its own name, on the street wall of the building it sits in. No invented names; walls without a shop keep their ordinary doors and windows. */
   {const NB=[],norm=t=>t.toLowerCase().replace(/[^a-z0-9]/g,''),fr=(WD.fronts||[]).map(f=>({n:norm(f[0]),x:f[1]*K,z:f[2]*K,bid:f[3],w:f[8]||6}));
    WD.b.forEach((b,i)=>{const [f,h,cat,,nm]=b;if(h<2.6||cat=='church'||MODELLED.has(nm)||/^Tower Bridge/.test(nm||''))return;const P=pl2(f);if(P.length<3)return;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of P){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}NB.push({i,P,h,x0,x1,z0,z1})});
+   /* Tower Bridge's four approach pylons (drawn in landmarks()) can carry a shopfront too: The Vault is in the base of one */
+   if(TBT.n&&TBT.s){const [sx,sz]=TBT.s,[nx,nz]=TBT.n,L=hyp(nx-sx,nz-sz),ax=(nx-sx)/L,az=(nz-sz)/L;for(const [T,dir] of [[TBT.s,-1],[TBT.n,1]])for(const c of [-10.5,10.5]){const P=[[-3,-3],[3,-3],[3,3],[-3,3]].map(([u,v])=>[T[0]+ax*(dir*92+u)-az*(c+v),T[1]+az*(dir*92+u)+ax*(c+v)]),X=P.map(q=>q[0]),Z=P.map(q=>q[1]);NB.push({P,h:24,x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z)})}}
    const inAny=(x,z)=>NB.some(b=>x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&inPoly(x,z,b.P));
    const RG=new Map();for(const r of roads)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];for(let u=Math.floor((Math.min(a[0],b[0])-40)/40);u<=Math.floor((Math.max(a[0],b[0])+40)/40);u++)for(let v=Math.floor((Math.min(a[1],b[1])-40)/40);v<=Math.floor((Math.max(a[1],b[1])+40)/40);v++){const k=u*4096+v;let L=RG.get(k);if(!L)RG.set(k,L=[]);L.push([a,b,r])}}
    const roadD=(x,z)=>{let d=40;for(const [a,b,r] of RG.get(Math.floor(x/40)*4096+Math.floor(z/40))||[]){if(Math.min(a[0],b[0])-d>x||Math.max(a[0],b[0])+d<x||Math.min(a[1],b[1])-d>z||Math.max(a[1],b[1])+d<z)continue;const dx=b[0]-a[0],dz=b[1]-a[1],t=cl(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.max(0,hyp(x-a[0]-dx*t,z-a[1]-dz*t)-(r.w||6)/2))}return d};
@@ -1062,9 +1064,10 @@ window.R3DBG={g:0,tries:0,TH,TERR};function places(){const V=VB();
    /* Christmas lights strung across the main streets from 1 December to 5 January */
    if(xmasOn()){const XV=VB(),XC=['#ff3a3a','#ffd23a','#3aff6a','#4aa8ff','#fff2d0'];let ns=0,nb=0,poles=0;
     const xWire=(a,b)=>{_c.set('#3a3e46');const A=[a[0],a[1]+.025,a[2]],B=[b[0],b[1]+.025,b[2]],C=[b[0],b[1]-.025,b[2]],D=[a[0],a[1]-.025,a[2]];for(const v of [A,B,C,A,C,D,A,C,B,A,D,C]){XV.p.v3(v);XV.n.v3([0,1,0]);XV.c.p3(_c.r,_c.g,_c.b)}};
+    /* each bulb is a small pointed drop (8 triangles): the old cubes looked like painted blocks from the pavement */const xBulb=(x,y,z,col)=>{_c.set(col);const R=.115,E=[[R,0],[0,R],[-R,0],[0,-R]];for(let i=0;i<4;i++){const [px,pz]=E[i],[qx,qz]=E[(i+1)%4];for(const t of [1,-1]){const A=[x+px,y,z+pz],B=[x+qx,y,z+qz],C=[x,y+(t>0?.13:-.19),z];for(const v of t>0?[A,C,B]:[A,B,C]){XV.p.v3(v);XV.n.v3([0,1,0]);XV.c.p3(_c.r,_c.g,_c.b)}}}};
     for(const nm of ['Bermondsey Street','Tower Bridge Road','Shad Thames','Maltby Street','Jamaica Road']){for(const r of WD.r.filter(r=>r[3]==nm)){const p=pl2(r[0]),w=Math.min(r[1]*K,16);let acc=0,nxt=6;
       for(let i=0;i<p.length-1;i++){const [x0,z0]=p[i],[x1,z1]=p[i+1],L=hyp(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L,nx=-uz,nz=ux;
-       while(nxt<acc+L){const t=nxt-acc,cx=x0+ux*t,cz=z0+uz*t;for(let k=0;k<=8;k++){const s=(k/8-.5)*(w+1.5),sag=Math.sin(k/8*PI)*.9;addBox(XV,.24,.24,.24,cx+nx*s,5.7-sag,cz+nz*s,XC[(k+ns)%5]);nb++;if(k<8){const s2=((k+1)/8-.5)*(w+1.5);xWire([cx+nx*s,5.83-sag,cz+nz*s],[cx+nx*s2,5.83-Math.sin((k+1)/8*PI)*.9,cz+nz*s2])}}
+       while(nxt<acc+L){const t=nxt-acc,cx=x0+ux*t,cz=z0+uz*t;for(let k=0;k<=8;k++){const s=(k/8-.5)*(w+1.5),sag=Math.sin(k/8*PI)*.9;xBulb(cx+nx*s,5.69-sag,cz+nz*s,XC[(k+ns)%5]);nb++;if(k<8){const s2=((k+1)/8-.5)*(w+1.5);xWire([cx+nx*s,5.83-sag,cz+nz*s],[cx+nx*s2,5.83-Math.sin((k+1)/8*PI)*.9,cz+nz*s2])}}
         /* each end of the string is fixed to the house front, or to a slim pole on the pavement */for(const e of [-1,1]){const h0=(w+1.5)/2,a=[cx+nx*e*h0,5.83,cz+nz*e*h0];let d=.3,hit=false;for(;d<=11;d+=.4){if(tAt((cx+nx*e*(h0+d))/K,(cz+nz*e*(h0+d))/K)==2){hit=true;break}}if(!hit){d=.9;const t=tAt((cx+nx*e*(h0+d))/K,(cz+nz*e*(h0+d))/K);if(t!=0&&t!=5&&t!=6)continue}const q=[cx+nx*e*(h0+d),6.3,cz+nz*e*(h0+d)];xWire(a,q);if(!hit){addBox(XV,.07,6.35,.07,q[0],3.17,q[2],'#4a525c');poles++}}ns++;nxt+=12}
        acc+=L}}}
     if(XV.p.length){const m=new THREE.Mesh(vgeo(XV),XMAT);m.frustumCulled=false;scene.add(m)}window.R3DBG&&(R3DBG.xmasBulbs=nb,R3DBG.xmasPoles=poles,R3DBG.xmasStrings=ns)}
@@ -1125,7 +1128,11 @@ function landmarks(){
     for(const [T,dir] of [[TBT.s,-1],[TBT.n,1]]){for(const c of [-10.5,10.5]){const pts=[[0,42],[20,25],[41,12],[62,15],[82,24]].map(([d,y])=>{const p=at(T,dir*(8+d),c);return new THREE.Vector3(p[0],y,p[1])});
         const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.55,5),chainMat);tube.castShadow=true;scene.add(tube);
         for(let d=8;d<80;d+=8){const k=d/82,y=pts[0].y,p=at(T,dir*(8+d),c);const yy=new THREE.CatmullRomCurve3(pts).getPoint(k).y;addBox(V,.15,yy-1,.15,p[0],(yy+1)/2,p[1],BL)}
-        const e=at(T,dir*92,c);addBox(V,6,24,6,e[0],12,e[1],ST,ry);addPyr(V,6.6,6.6,6,e[0],24,e[1],RF,ry)}}
+        const a=dir*92,e=at(T,a,c);addBox(V,6,24,6,e[0],12,e[1],ST,ry);addPyr(V,6.6,6.6,6,e[0],24,e[1],RF,ry);
+        /* stonework on the approach pylons: string courses, a cornice, arrow slits in pale surrounds and four little corner turrets */
+        for(const y of [4.2,14])bx(T,a,c,6.3,.4,6.3,y,ST2);bx(T,a,c,6.7,.7,6.7,23.6,ST2);
+        for(const y of [9,18.5])for(const f of [-1,1]){bx(T,a+f*3.02,c,.12,3.2,1.1,y,'#e2d9c2');bx(T,a+f*3.09,c,.1,2.5,.4,y,DK);bx(T,a,c+f*3.02,1.1,3.2,.12,y,'#e2d9c2');bx(T,a,c+f*3.09,.4,2.5,.1,y,DK)}
+        for(const u of [-2.9,2.9])for(const v of [-2.9,2.9]){bx(T,a+u,c+v,1,3.2,1,25.4,ST);py(T,a+u,c+v,1.25,1.25,2.2,27,RF)}}}
     const m=vmesh(V);scene.add(m)}
   // the Tower of London across the river
   {const V=VB(),X=693,Z=-66,WT='#e6dfcc',WL='#b8ae94';addBox(V,36,27,32,X,13.5,Z,WT);for(const [dx,dz] of [[-17,-15],[17,-15],[-17,15],[17,15]]){addBox(V,6,33,6,X+dx,16.5,Z+dz,WT);addPyr(V,6.4,6.4,4,X+dx,33,Z+dz,'#5a6066');addBox(V,.3,2,.3,X+dx,38,Z+dz,'#d8b040')}
