@@ -279,6 +279,18 @@ function addCyl(V,r,h,x,y0,z,col,S=10){_c.set(col);for(let i=0;i<S;i++){const a0
 function vgeo(V){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(F32(V.p),3));g.setAttribute('normal',new THREE.Float32BufferAttribute(F32(V.n),3));g.setAttribute('color',new THREE.Float32BufferAttribute(F32(V.c),3));g.computeBoundingSphere();return g}
 function vmesh(V,shadow=true){const m=new THREE.Mesh(vgeo(V),MAT.vc);m.castShadow=shadow;m.receiveShadow=true;return m}
 
+/* houseboats on the river moorings (mapped as buildings): a painted hull, a wooden deck and a low cabin with portholes and a stovepipe, instead of a brick house standing in the water. V: painted parts, W: windows that glow after dark */
+function houseboat(V,W,P,hs){const n=P.length,c=cen(P),at=k=>P.map(p=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k]),k_=Math.abs(hs|0);
+  const tr=(a,b,d,nn)=>{for(const v of [a,b,d]){V.p.v3(v);V.n.v3(nn);V.c.p3(_c.r,_c.g,_c.b)}};
+  const band=(A,y0,B,y1,col)=>{_c.set(col);for(let i=0;i<n;i++){const j=(i+1)%n,a=[A[i][0],y0,A[i][1]],b=[A[j][0],y0,A[j][1]],d=[B[j][0],y1,B[j][1]],e=[B[i][0],y1,B[i][1]],dx=B[j][0]-B[i][0],dz=B[j][1]-B[i][1],L=hyp(dx,dz)||1;let nx=dz/L,nz=-dx/L;if((B[i][0]+dx/2-c[0])*nx+(B[i][1]+dz/2-c[1])*nz<0){nx=-nx;nz=-nz}
+    /* wound to face outwards */const out=(b[2]-a[2])*nx-(b[0]-a[0])*nz<0;if(out){tr(a,b,d,[nx,0,nz]);tr(a,d,e,[nx,0,nz])}else{tr(a,d,b,[nx,0,nz]);tr(a,e,d,[nx,0,nz])}}};
+  const lid=(A,y,col)=>{_c.set(col);let t;try{t=THREE.ShapeUtils.triangulateShape(A.map(p=>new THREE.Vector2(p[0],p[1])),[])}catch(e){return}for(const [a,b,d] of t){const p=i=>[A[i][0],y,A[i][1]],x=A[b][0]-A[a][0],z=A[b][1]-A[a][1],u=A[d][0]-A[a][0],w=A[d][1]-A[a][1];if(z*u-x*w>0)tr(p(a),p(b),p(d),[0,1,0]);else tr(p(a),p(d),p(b),[0,1,0])}};
+  const hull=['#2c4258','#8a3226','#245a46','#33343a','#3a5478'][k_%5],cab=['#e8e2d2','#b05a3c','#37808a','#d0a850','#6a8a66'][(k_>>2)%5],top=at(1),cb=at(.62);
+  band(at(.9),-.15,top,.85,hull);band(top,.85,top,1.0,'#d8d0bc');lid(top,1.0,'#8a6c4a');band(cb,1.0,cb,2.25,cab);lid(at(.66),2.27,'#585e66');
+  for(let i=0;i<n;i++){const [x0,z0]=cb[i],[x1,z1]=cb[(i+1)%n],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<1.2)continue;let nx=dz/L,nz=-dx/L;if(((x0+x1)/2-c[0])*nx+((z0+z1)/2-c[1])*nz<0){nx=-nx;nz=-nz}const m=Math.max(1,Math.floor(L/1.7)),ry=Math.atan2(-dz,dx);
+    for(let q=0;q<m;q++){const t=(q+.5)/m;addBox((q+i+k_)%3?W:V,.62,.42,.06,x0+dx*t+nx*.03,1.72,z0+dz*t+nz*.03,(q+i+k_)%3?'#ffd890':'#2a3a4c',ry)}}
+  addCyl(V,.13,.8,c[0]+(cb[0][0]-c[0])*.4,2.25,c[1]+(cb[0][1]-c[1])*.4,'#1e2024',6)}
+
 /* ---------- static world ---------- */
 function snap(x,y,max){const ok=(X,Y)=>{const t=tAt(X,Y);return(t==0||t==5||t==6)&&!FB[(Y|0)*W+(X|0)]};if(ok(x,y))return[x,y];for(let r=1;r<=max;r+=1)for(let k=0;k<16;k++){const a=k/16*PI*2,X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;if(ok(X,Y))return[X,Y]}return null}
 function toRoad(x,y){let best=null;for(let r=2;r<=16;r+=2){for(let k=0;k<16;k++){const a=k/16*PI*2,t=tAt(x+Math.cos(a)*r,y+Math.sin(a)*r);if(t==1||t==7){best=a;break}}if(best!==null)return best}return null}
@@ -395,10 +407,12 @@ function build(WD){
   for(const b of WD.b)if(/^Tower Bridge (North|South) Tower$/.test(b[4]||'')){const P=pl2(b[0]);TBT[b[4].includes('North')?'n':'s']=[P.reduce((a,p)=>a+p[0],0)/P.length,P.reduce((a,p)=>a+p[1],0)/P.length]}
   const SHB={};for(const sh of D.shops){const k=Math.floor(sh[2]*K/40)+','+Math.floor(sh[3]*K/40);(SHB[k]=SHB[k]||[]).push([sh[2]*K,sh[3]*K])}
   const shopNear=(P)=>{const [cx,cz]=cen(P),ring=[...P,P[0]];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=SHB[(Math.floor(cx/40)+a)+','+(Math.floor(cz/40)+b)];if(L)for(const [x,z] of L)if(inPoly(x,z,P)||segD(x,z,ring)<4)return true}return false};
+  const BOATV=VB(),BOATW=VB();
   const VIA=[],VIA_H=7,UNDP=(WD.viaduct&&WD.viaduct.under||[]).map(u=>{const p=pl2(u),X=p.map(q=>q[0]),Z=p.map(q=>q[1]);return{p,ring:[...p,p[0]],x0:Math.min(...X)-1.6,x1:Math.max(...X)+1.6,z0:Math.min(...Z)-1.6,z1:Math.max(...Z)+1.6}});
   /* asked for every wall and kerb in the map: the box test first saves well over a second of loading */
   const inUnd=(x,z)=>{for(const u of UNDP)if(x>=u.x0&&x<=u.x1&&z>=u.z0&&z<=u.z1&&(inPoly(x,z,u.p)||segD(x,z,u.ring)<1.6))return true;return false};
   for(const [f,h,cat,hs,nm,bt,lv,mat_,col_,sty,rgb,rf] of WD.b){TINT=[1,1,1];if(/^Tower Bridge (North|South) Tower$/.test(nm||'')||MODELLED.has(nm))continue;const P=pl2(f);if(P.length<3)continue;
+    if(bt=='houseboat'){houseboat(BOATV,BOATW,P,hs);continue}
     // railway viaduct mapped as an arches block: brick arches up to track level, ballast and track on top, never a roof slab over the line
     if(sty=='via'){VIA.push(P);continue}
     let wk=cat=='modern'?'modern':cat=='ware'?'ware':cat=='flats'?'flats':cat=='church'?'church':(hs%3==0?'red':hs%7==1?'paint':'stock');const c0=P[0],ov=override(nm||'',P);if(ov)wk=ov;else if(sty&&WM[sty]){wk=sty;/* photo colour: a gentle nudge only. Street View checks found the sampled colours often come from shadow or the road (bright red brick sampled near-black), so dark samples are ignored and the pull is halved */if(rgb&&rgb[0]+rgb[1]+rgb[2]>=210){const m=WMEAN[wk];TINT=[0,1,2].map(i=>cl(1+(rgb[i]*1.38/m[i]-1)*.5,.78,1.3))}}if(wk=='flats'&&!ov&&hs%5<3)wk='flatsY';const res=wk=='stock'||wk=='red'||wk=='paint';
@@ -430,6 +444,7 @@ function build(WD){
     if(wk=='ware'&&longest&&longest.L>9&&h>9){const u=6.2,x=longest.x0+longest.dx*u,z=longest.z0+longest.dz*u;HOIST.push([x,h-.9,z,longest.nx,longest.nz])}
     if(wk=='ware'&&longest&&longest.L>6&&h>6)TIES.push([longest.x0,longest.z0,longest.dx,longest.dz,longest.L,longest.nx,longest.nz,h])}
   TINT=[1,1,1];
+  if(BOATV.p.length){scene.add(vmesh(BOATV,false));if(BOATW.p.length)scene.add(new THREE.Mesh(vgeo(BOATW),XMAT));R3DBG.boats=BOATV.p.length/3}
   // railway viaducts, open where roads pass under
   // the railway viaduct as one continuous structure (union of all track corridors and arch blocks), with real underpasses where roads go through
   const VH=7;if(WD.viaduct){const VV=VB(),VD=WD.viaduct,Ga=k=>bk('arch',k[0],k[1]),Gt=k=>bk('wstock',k[0],k[1]);
@@ -623,7 +638,7 @@ function build(WD){
    const AV={};for(const a of avoid){const k=Math.floor(a[0]/40)+','+Math.floor(a[1]/40);(AV[k]=AV[k]||[]).push(a)}
    const near=(x,y)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=AV[(Math.floor(x/40)+i)+','+(Math.floor(y/40)+j)];if(L)for(const a of L)if(hyp(a[0]-x,a[1]-y)<a[2])return true}return false};
    const cg=(()=>{const V=VB(),L=VB();modernCar(V,L,4.25,1.82,'#ffffff','hatch');for(let k=0;k<L.p.length/3;k++){V.p.push(L.p.a[k*3],L.p.a[k*3+1],L.p.a[k*3+2]);V.n.push(L.n.a[k*3],L.n.a[k*3+1],L.n.a[k*3+2]);V.c.push(L.c.a[k*3]*.6,L.c.a[k*3+1]*.3,L.c.a[k*3+2]*.3)}const g=vgeo(V);g.userData.shared=1;return g})();
-   const CC=['#2a2c30','#7c8188','#9aa0a6','#c9ccd0','#f4f4f2','#f4f4f2','#1e2a4a','#2e4a7a','#7a1e22','#5e6e5a','#3a4048','#b8b2a6','#1a1a1e'];const PK={};let np=0;const cmat=new THREE.MeshLambertMaterial({vertexColors:true});
+   const CC=['#4a505a','#7c8188','#9aa0a6','#c9ccd0','#f4f4f2','#f4f4f2','#3a4c78','#3a5a8c','#8a262a','#647660','#525a66','#b8b2a6','#424a58'];/* no near-black paint: in winter shade it read as a black hole in the street */const PK={};let np=0;const cmat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0c1119});/* a faint sky sheen, so paintwork keeps its shape in shade and at night */
    // keep parked cars out of the lanes the traffic actually drives in
    const LG=new Map();for(const e of EDGES){for(const fw of[true,false]){if(!okDir(e,fw))continue;const off=laneOff(e);for(let q=0;q<=e.len;q+=3){const [x,y,hx,hy]=edgePos(e,q,fw),lx=x+hy*off,ly=y-hx*off,k=(lx>>3)+','+(ly>>3);if(!LG.has(k))LG.set(k,[]);LG.get(k).push(lx,ly)}}}
    const inLane=(px,py)=>{for(let gx=(px>>3)-1;gx<=(px>>3)+1;gx++)for(let gy=(py>>3)-1;gy<=(py>>3)+1;gy++){const L=LG.get(gx+','+gy);if(L)for(let i=0;i<L.length;i+=2)if((L[i]-px)**2+(L[i+1]-py)**2<RAD*RAD)return true}return false};let RAD=3.2;nLane=0;
@@ -1003,12 +1018,14 @@ window.R3DBG={g:0,tries:0,TH,TERR};function places(){const V=VB();
      for(let a=-1.2;a<=1.2;a+=.4)for(let b=-.7;b<=.7;b+=.4){const PX=((x+a)/K)|0,PY=((z+b)/K)|0;if(PX>=0&&PY>=0&&PX<W&&PY<H)FB[PY*W+PX]=1}na++}
     window.R3DBG&&(R3DBG.antiqueStalls=na)}
    /* Christmas lights strung across the main streets from 1 December to 5 January */
-   if(xmasOn()){const XV=VB(),XC=['#ff3a3a','#ffd23a','#3aff6a','#4aa8ff','#fff2d0'];let ns=0,nb=0;
+   if(xmasOn()){const XV=VB(),XC=['#ff3a3a','#ffd23a','#3aff6a','#4aa8ff','#fff2d0'];let ns=0,nb=0,poles=0;
+    const xWire=(a,b)=>{_c.set('#3a3e46');const A=[a[0],a[1]+.025,a[2]],B=[b[0],b[1]+.025,b[2]],C=[b[0],b[1]-.025,b[2]],D=[a[0],a[1]-.025,a[2]];for(const v of [A,B,C,A,C,D,A,C,B,A,D,C]){XV.p.v3(v);XV.n.v3([0,1,0]);XV.c.p3(_c.r,_c.g,_c.b)}};
     for(const nm of ['Bermondsey Street','Tower Bridge Road','Shad Thames','Maltby Street','Jamaica Road']){for(const r of WD.r.filter(r=>r[3]==nm)){const p=pl2(r[0]),w=Math.min(r[1]*K,16);let acc=0,nxt=6;
       for(let i=0;i<p.length-1;i++){const [x0,z0]=p[i],[x1,z1]=p[i+1],L=hyp(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L,nx=-uz,nz=ux;
-       while(nxt<acc+L){const t=nxt-acc,cx=x0+ux*t,cz=z0+uz*t;for(let k=0;k<=8;k++){const s=(k/8-.5)*(w+1.5),sag=Math.sin(k/8*PI)*.9;addBox(XV,.24,.24,.24,cx+nx*s,5.7-sag,cz+nz*s,XC[(k+ns)%5]);nb++}ns++;nxt+=12}
+       while(nxt<acc+L){const t=nxt-acc,cx=x0+ux*t,cz=z0+uz*t;for(let k=0;k<=8;k++){const s=(k/8-.5)*(w+1.5),sag=Math.sin(k/8*PI)*.9;addBox(XV,.24,.24,.24,cx+nx*s,5.7-sag,cz+nz*s,XC[(k+ns)%5]);nb++;if(k<8){const s2=((k+1)/8-.5)*(w+1.5);xWire([cx+nx*s,5.83-sag,cz+nz*s],[cx+nx*s2,5.83-Math.sin((k+1)/8*PI)*.9,cz+nz*s2])}}
+        /* each end of the string is fixed to the house front, or to a slim pole on the pavement */for(const e of [-1,1]){const h0=(w+1.5)/2,a=[cx+nx*e*h0,5.83,cz+nz*e*h0];let d=.3,hit=false;for(;d<=11;d+=.4){if(tAt((cx+nx*e*(h0+d))/K,(cz+nz*e*(h0+d))/K)==2){hit=true;break}}if(!hit){d=.9;const t=tAt((cx+nx*e*(h0+d))/K,(cz+nz*e*(h0+d))/K);if(t!=0&&t!=5&&t!=6)continue}const q=[cx+nx*e*(h0+d),6.3,cz+nz*e*(h0+d)];xWire(a,q);if(!hit){addBox(XV,.07,6.35,.07,q[0],3.17,q[2],'#4a525c');poles++}}ns++;nxt+=12}
        acc+=L}}}
-    if(XV.p.length){const m=new THREE.Mesh(vgeo(XV),XMAT);m.frustumCulled=false;scene.add(m)}window.R3DBG&&(R3DBG.xmasBulbs=nb)}
+    if(XV.p.length){const m=new THREE.Mesh(vgeo(XV),XMAT);m.frustumCulled=false;scene.add(m)}window.R3DBG&&(R3DBG.xmasBulbs=nb,R3DBG.xmasPoles=poles,R3DBG.xmasStrings=ns)}
   // the Alaska factory (Wallis, Gilbert & Partners, 1932): white facade, Crittall windows, red illuminated ALASKA lettering
   {const f=WD.b.find(b=>{const Q=pl2(b[0]),c=cen(Q);return hyp(c[0]-778*K,c[1]-1842*K)<3});if(f){const Q=pl2(f[0]),e=facing(Q,e=>e.L*.2+e.nx*4-e.nz*6);if(e){const t=signTex([['ALASKA','900 150px Rubik, system-ui, sans-serif',100]],'#f2f0ea','#e0201e',768,190);const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(e.L*.7,16),4),new THREE.MeshBasicMaterial({map:t}));m.position.set(e.mx+e.nx*.12,f[1]-3,e.mz+e.nz*.12);m.rotation.y=Math.atan2(e.nx,e.nz);scene.add(m)}
     {const gr=WD.r.filter(r=>r[3]=='Grange Road');let best=null,bd=1e9;const c0=cen(Q);for(const r of gr){const p=pl2(r[0]);for(let i=0;i<p.length-1;i++){const [x0,z0]=p[i],[x1,z1]=p[i+1],vx=x1-x0,vz=z1-z0,l=vx*vx+vz*vz||1,t=cl(((c0[0]-x0)*vx+(c0[1]-z0)*vz)/l,0,1),px=x0+vx*t,pz=z0+vz*t,d=hyp(px-c0[0],pz-c0[1]);if(d<bd){bd=d;const L=Math.sqrt(l);best={px,pz,ux:vx/L,uz:vz/L,w:r[1]*K}}}}

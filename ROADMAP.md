@@ -278,3 +278,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - New `flatsY` wall (yellow stock version of the flats facade); about 60% of blocks of flats use it (by building hash), the rest keep brown.
 - Photo colour tint (`rgb` from Mapillary) now ignored when the sample is dark (sum < 210) and pulls only half as hard (clamped 0.78-1.3). The old tint darkened ~800 buildings by over 30%.
 - Not fixed: per-building truth. Which blocks are yellow vs brown is a hash split, not measured.
+
+## Christmas light wires, houseboats, parked cars (2026-12-01, play-test round 35)
+- Christmas light strings hang on dark wires, fixed to the nearest house front within about 11 m, else to a slim pole on the pavement (`R3DBG.xmasPoles`).
+- Buildings tagged `houseboat` (25 on the moorings) are built as boats by `houseboat()` in r3d.js instead of brick houses standing in the river. Collision grid and building list unchanged.
+- Parked-car paints have no near-black any more and carry a faint sky sheen.
