@@ -294,3 +294,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Grip and sideways slip (`c.lat`), handbrake turns, angled wall hits slide along, shunted cars skid, heavier vehicles push harder (`DRV_TUNE`).
 - Traffic about 20 mph (buses 17, two-wheelers 14); player top speed about 35 mph (buses 26). Narrow two-way streets have two separate lanes.
 - Not done: road widening. Judge by feel first. Measured in scripts only, not felt on a phone.
+
+## Tower Bridge cleared, traffic paints (2026-12-01, play-test round 37)
+- Six map footprints standing over the Tower Bridge carriageway (the towers' upper parts, 62-64 m, and the gatehouse vaults under both approaches) were drawn as flats inside the towers and across the road. `build()` in r3d.js now empties them in place (`R3DBG.tbCut`). The painted front of "The Vault" bar sat on one of them and is no longer drawn.
+- The darkest moving-car paints are drawn lighter (`CARLIFT`) and moving vehicles carry the same faint sheen as parked ones (`MAT.car`).
