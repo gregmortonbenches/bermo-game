@@ -9,6 +9,13 @@ function spot(minD,maxD,ox,oy){const p=pos();ox=ox??p.x;oy=oy??p.y;for(let i=0;i
 function mkCar(type,sp){const e=EDGES[sp.e];if(!okDir(e,sp.fw))sp.fw=!sp.fw;const [x,y,hx,hy]=edgePos(e,sp.s,sp.fw),off=laneOff(e);
   return{type,col:type=='cab'?'#16161c':type=='van'?'#ecebe6':type=='bus'?'#d42a1e':type=='scooter'||type=='ebike'?'#2bd17e':type=='courier'?'#16b8a6':COLS[R()*COLS.length|0],rc:SHIRTS[R()*SHIRTS.length|0],hc:HAIRS[R()*HAIRS.length|0],ev:R()<.55,hp:100,v:0,ai:true,wait:0,ghost:0,e:sp.e,s:sp.s,fw:sp.fw,x:x+hy*off,y:y-hx*off,a:Math.atan2(hy,hx)}}
 function mkParked(type,x,y,a,col){return{type,col:col||COLS[R()*COLS.length|0],hp:100,v:0,ai:false,x,y,a,wait:0,ghost:0}}
+/* half length and half width of each vehicle as drawn (px, 1.3 px = 1 m). Collisions use these, so you hit things only when they look like they touch. */
+const BODY={hatch:[2.8,1.2],cab:[3.05,1.25],van:[3.3,1.3],bus:[6.9,1.65],heli:[6.5,1.5],bike:[1.6,.55],ebike:[1.2,.45],scooter:[1.1,.4],courier:[1.2,.45]};
+/* do two vehicles overlap? separating-axis test on their two rectangles; gives the shallowest push direction (from a towards b) and depth */
+function carOverlap(a,b){const A=BODY[a.type],B=BODY[b.type],dx=b.x-a.x,dy=b.y-a.y;if(dx*dx+dy*dy>(A[0]+B[0]+2)**2)return null;const ac=Math.cos(a.a),as=Math.sin(a.a),bc=Math.cos(b.a),bs=Math.sin(b.a);let best=null;
+  for(const [x,y] of [[ac,as],[-as,ac],[bc,bs],[-bs,bc]]){const d=dx*x+dy*y,ra=A[0]*Math.abs(ac*x+as*y)+A[1]*Math.abs(-as*x+ac*y),rb=B[0]*Math.abs(bc*x+bs*y)+B[1]*Math.abs(-bs*x+bc*y),o=ra+rb-Math.abs(d);if(o<=0)return null;if(!best||o<best.d){const s=d<0?-1:1;best={d:o,x:x*s,y:y*s}}}return best}
+/* is a car's middle on something solid? centre and a tight box too, so a thin post can't slip between the wider corners */
+const carHit=(x,y)=>solP(x,y)||hit(x,y,.5)||hit(x,y,1.1);
 // move a car that's overlapping a bollard, parked car or kerb furniture to the nearest clear spot (keeps its heading)
 function unstick(c){const ca=Math.cos(c.a),sa=Math.sin(c.a),fc=(x,y)=>[7,8,9,10,11.5,13].every(/* closely spaced: a thin post could hide between wider samples */d=>[0,1.3,-1.3].every(k=>!solP(x+ca*d-sa*k,y+sa*d+ca*k)));if(!hit(c.x,c.y,1.1)&&fc(c.x,c.y))return true;/* also nudge a car whose nose is boxed in by a lamp post or signal just ahead */
   for(const strict of hit(c.x,c.y,1.1)?[true,false]:[true])for(let r=1;r<=14;r++)for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,r],[r,-r],[-r,-r]]){const x=c.x+ca*u-sa*v,y=c.y+sa*u+ca*v;if(!hit(x,y,1.4)&&(strict?fc(x,y):!solP(x+ca*7,y+sa*7))&&!solP(x-ca*7,y-sa*7)){c.x=x;c.y=y;return true}}return !hit(c.x,c.y,1.1)}
@@ -20,36 +27,54 @@ function seedTraffic(){cars=cars.filter(c=>c.own);for(let i=0;i<22;i++){const c=
 function ensureBike(){if(bike&&cars.includes(bike))return;const p=S.bx?{x:S.bx,y:S.by}:P.flat;bike=S.bx?mkParked('bike',S.bx,S.by,0,'#1fb5a8'):nearKerb(P.flat.x,P.flat.y,'bike','#1fb5a8');bike.own=1;cars.push(bike)}
 
 /* ---------- friendly traffic: drives on the left along the real street graph ---------- */
-const okDir=(e,fw)=>!e.ow||(e.ow==1)==fw;const laneOff=e=>e.ow?e.w*.1:e.w<=15?.6:Math.max(2.6,e.w/4);
+const okDir=(e,fw)=>!e.ow||(e.ow==1)==fw;const laneOff=e=>e.ow?e.w*.1:e.w<=15?clamp(e.w*.19,1.5,2.5):Math.max(2.6,e.w/4);
 function aiStep(c,f){const e=EDGES[c.e],[x,y,hx,hy]=edgePos(e,c.s,c.fw),off=laneOff(e),tx=x+hy*off,ty=y-hx*off;
   const fx=c.x+Math.cos(c.a)*(TYPES[c.type].w*.7),fy=c.y+Math.sin(c.a)*(TYPES[c.type].w*.7);let blkP=!pl.car&&(hyp(pl.x-fx,pl.y-fy)<5||(c.rt!=null?busBeside(c,pl.x,pl.y):hyp(pl.x-c.x,pl.y-c.y)<TYPES[c.type].w*.6)),blk=blkP||(pl.car&&pl.car.type!='heli'&&hyp(pl.car.x-fx,pl.car.y-fy)<9);const blkC=!blkP&&blk;
   if(!blk)for(const q of peds)if(hyp(q.x-fx,q.y-fy)<4){blkP=blk=true;break}
   if(!blk)for(const q of specials)if(hyp(q.x-fx,q.y-fy)<4){blkP=blk=true;break}
-  if(!blk)for(const o of cars)if(o!==c&&Math.abs(o.x-fx)<6&&Math.abs(o.y-fy)<6){blk=true;break}
+  if(!blk)for(const o of cars)if(o!==c&&Math.abs(o.x-fx)<6&&Math.abs(o.y-fy)<6&&!(Math.cos(o.a-c.a)<-.7&&Math.abs((o.y-c.y)*Math.cos(c.a)-(o.x-c.x)*Math.sin(c.a))>2.6)){blk=true;break}
   if(dog&&hyp(dog.x-fx,dog.y-fy)<6)blk=true;
   if(blk&&(c.ghost<=0||blkP)){c.wait+=f;c.v=0;if(blkP){c.ghost=0;if(c.wait>90&&c.wait-f<=90&&hyp(pl.x-c.x,pl.y-c.y)<20)toast(['*Beep beep*','"After you, mate!"','The driver waits patiently.'][R()*3|0])}else if(blkC&&c.rt==null&&c.wait>30&&Math.cos(pl.car.a-c.a)<-.5&&okDir(e,!c.fw)){/* nose to nose with the player on a narrow street: the other driver politely turns round */c.fw=!c.fw;c.s=e.len-c.s;c.wait=0;if(hyp(pl.car.x-c.x,pl.car.y-c.y)<30)toast('The other driver gives you a wave and turns round.')}else if(c.wait>180){c.ghost=50;c.wait=0}}
   else if(c.rt!=null&&busWait(c,f))c.wait=0;
-  else{c.ghost-=f;c.wait=0;const sp=(c.type=='bus'?.75:c.type=='scooter'||c.type=='ebike'||c.type=='courier'?.8:.9)*f*.3;c.v=sp/f;c.s+=sp;
+  else{c.ghost-=f;c.wait=0;/* London speeds: cars about 20 mph, buses 17, two-wheelers 14 (px per frame x 60 / 1.3 = m/s) */const sp=(c.type=='bus'?.165:c.type=='scooter'||c.type=='ebike'||c.type=='courier'?.136:.194)*f;c.v=sp/f;c.s+=sp;
     if(c.s>=e.len&&c.rt!=null)busTurn(c);else if(c.s>=e.len){const n=c.fw?e.b:e.a;let o=ADJ[n].filter(i=>i!==c.e&&!EDGES[i].off&&okDir(EDGES[i],EDGES[i].a===n));if(!o.length)o=ADJ[n].filter(i=>i!==c.e&&!EDGES[i].off);if(!o.length)o=[c.e];/* never drive onto roads that leave the map: turn round instead */const ne=o[R()*o.length|0];c.s=Math.min(c.s-e.len,EDGES[ne].len);c.fw=EDGES[ne].a===n;c.e=ne}}
   const k=c.rt!=null&&hyp(tx-c.x,ty-c.y)>60?1:Math.min(1,.3*f);/* a bus coming back onto the map arrives at once, it doesn't slide there */c.x+=(tx-c.x)*k;c.y+=(ty-c.y)*k;c.a+=angDiff(Math.atan2(hy,hx),c.a)*Math.min(1,.25*f)}
 
 /* ---------- your own vehicles ---------- */
-function move(c,f){if(c.type=='heli'){c.x=clamp(c.x+Math.cos(c.a)*c.v*f,10,W-10);c.y=clamp(c.y+Math.sin(c.a)*c.v*f,10,H-10);return true}const T=TYPES[c.type],ca=Math.cos(c.a),sa=Math.sin(c.a),nx=c.x+ca*c.v*f,ny=c.y+sa*c.v*f,sg=Math.sign(c.v)||1;
-  const nose=(k)=>solP(nx+ca*T.w*.45*sg-sa*k,ny+sa*T.w*.45*sg+ca*k);if(hit(nx,ny,1.1)||nose(0)||nose(1.1)||nose(-1.1)){
+function move(c,f){if(c.type=='heli'){c.x=clamp(c.x+Math.cos(c.a)*c.v*f,10,W-10);c.y=clamp(c.y+Math.sin(c.a)*c.v*f,10,H-10);return true}const T=TYPES[c.type],ca=Math.cos(c.a),sa=Math.sin(c.a),sg=Math.sign(c.v)||1;let nx=c.x+ca*c.v*f,ny=c.y+sa*c.v*f;
+  if(c.lat){/* sliding: carry the car sideways too, unless a side or the tail would hit something */const X=nx-sa*c.lat*f,Y=ny+ca*c.lat*f,L=BODY[c.type][0],solid=[[L,1.3],[L,-1.3],[-L,1.3],[-L,-1.3]].some(([u,k])=>solP(X+ca*u-sa*k,Y+sa*u+ca*k));
+    if(!solid&&!carHit(X,Y)){nx=X;ny=Y}else{if(c===pl.car&&Math.abs(c.lat)>.12)crash(c,Math.abs(c.lat)/T.max*.6);c.lat*=-.2}}
+  const L=BODY[c.type][0]+.4,nose=(k)=>solP(nx+ca*L*sg-sa*k,ny+sa*L*sg+ca*k);if(carHit(nx,ny)||nose(0)||nose(1.1)||nose(-1.1)){
     /* glancing contact (e.g. a kerbside parked car's flank): the player's car slides sideways a touch instead of bouncing back */
-    if(c===pl.car&&!solP(nx+ca*T.w*.45*sg,ny+sa*T.w*.45*sg))for(const k of [.35,-.35,.7,-.7]){const X=nx-sa*k,Y=ny+ca*k,ns=(j)=>solP(X+ca*T.w*.45*sg-sa*j,Y+sa*T.w*.45*sg+ca*j);if(!hit(X,Y,1.1)&&!ns(0)&&!ns(1.1)&&!ns(-1.1)){c.x=X;c.y=Y;c.v*=.97;return true}}
-    const kk=Math.abs(c.v)/TYPES[c.type].max;if(c===pl.car&&Math.abs(c.v)>.12)crash(c,kk);c.v=-c.v*(c===pl.car&&kk>.35?.4:.25);return false}
+    if(c===pl.car&&!solP(nx+ca*L*sg,ny+sa*L*sg))for(const k of [.35,-.35,.7,-.7]){const X=nx-sa*k,Y=ny+ca*k,ns=(j)=>solP(X+ca*L*sg-sa*j,Y+sa*L*sg+ca*j);if(!carHit(X,Y)&&!ns(0)&&!ns(1.1)&&!ns(-1.1)){c.x=X;c.y=Y;c.v*=.97;return true}}
+    if(c===pl.car&&deflect(c,f,sg))return true;
+    const kk=Math.abs(c.v)/TYPES[c.type].max;if(c===pl.car&&Math.abs(c.v)>.12)crash(c,kk);c.v=-c.v*(c===pl.car&&kk>.35?.3:.2);c.lat=0;return false}
   c.x=nx;c.y=ny;return true}
+/* hitting something at an angle: turn the car along it and keep going, losing more speed the squarer the hit. Only a near head-on hit stops you. */
+function deflect(c,f,sg){const T=TYPES[c.type],L=(BODY[c.type][0]+.4)*sg;for(let da=.15;da<=DRV_TUNE.glance;da+=.15)for(const s of c.sw<0?[-1,1]:[1,-1]){const a=c.a+da*s,ca=Math.cos(a),sa=Math.sin(a),X=c.x+ca*c.v*f,Y=c.y+sa*c.v*f;
+    if(carHit(X,Y)||[0,1.1,-1.1].some(k=>solP(X+ca*L-sa*k,Y+sa*L+ca*k))||[1.3,-1.3].some(k=>solP(X-ca*L-sa*k,Y-sa*L+ca*k)))continue;
+    const k=Math.abs(c.v)/T.max*Math.sin(da),fresh=!(c.scrapeT>fr-12);c.scrapeT=fr;c.a=a;c.x=X;c.y=Y;c.v*=1-.45*Math.sin(da);c.lat=0;if(fresh&&k>.15)crash(c,k*.8);return true}
+  return false}
 /* driving feel numbers in one place */
-const DRV_TUNE={launch:1.3,topEase:.8,steerEase:.28,wideAtSpeed:.3,roll:-.045,pitch:2.5};
+const DRV_TUNE={launch:1.3,topEase:.8,steerEase:.28,wideAtSpeed:.3,roll:-.045,pitch:2.5,
+  gripKeep:.6,gripSpeed:.22,/* share of sideways speed kept each frame: at a crawl, plus this much more at top speed */
+  hbKeep:.94,hbTurn:1.7,/* handbrake while steering: the tail slides out and the car turns faster */
+  glance:1.05,/* radians: hits flatter than this slide along instead of stopping you */
+  mass:{hatch:1,cab:1.35,van:1.7,bus:4,bike:.25,ebike:.15,scooter:.12,courier:.2}};
 function drive(c,thr,steer,hb,f){const T=TYPES[c.type];if(c.type=='heli'){heliFly(c,thr,steer,f);return}const r=clamp(Math.abs(c.v)/T.max,0,1),v0=c.v;/* snappy launch that eases into top speed; steering eases in and gets wider as you go faster */
-  c.v+=thr*T.acc*f*(thr>0&&c.v>=0?DRV_TUNE.launch-DRV_TUNE.topEase*r*r:1);if(hb)c.v*=Math.pow(.88,f);c.v*=Math.pow(.985,f);c.v=clamp(c.v,-T.max*.4,T.max);
+  c.v+=thr*T.acc*f*(thr>0&&c.v>=0?DRV_TUNE.launch-DRV_TUNE.topEase*r*r:1);const slide=hb&&Math.abs(c.sw||0)>.25&&Math.abs(c.v)>.14;if(hb)c.v*=Math.pow(slide?.975:.9,f);/* straight-line handbrake stops you; with the wheel turned it slides */c.v*=Math.pow(.985,f);c.v=clamp(c.v,-T.max*.4,T.max);
   c.sw=(c.sw||0)+(steer-(c.sw||0))*Math.min(1,DRV_TUNE.steerEase*f);
-  c.a+=c.sw*.05*(1-DRV_TUNE.wideAtSpeed*r)*f*clamp(c.v/.12,-1,1);
-  c.roll=(c.roll||0)+(c.sw*r*DRV_TUNE.roll-(c.roll||0))*Math.min(1,.15*f);c.pit=(c.pit||0)+(clamp((c.v-v0)/Math.max(f,.01)*DRV_TUNE.pitch,-.05,.05)-(c.pit||0))*Math.min(1,.2*f);if(c.spin){c.a+=c.spin*f;c.spin*=Math.pow(.9,f);if(Math.abs(c.spin)<.001)c.spin=0}move(c,f)}
-function bump(c){for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dy=o.y-c.y,d=hyp(dx,dy),md=(TYPES[c.type].w+TYPES[o.type].w)*.33;
-  if(d<md&&d>0){const push=(md-d)/2,ux=dx/d,uy=dy/d;if(!o.ai&&!hit(o.x+ux*push,o.y+uy*push,2)){o.x+=ux*push;o.y+=uy*push}if(!hit(c.x-ux*push,c.y-uy*push,2)){c.x-=ux*push;c.y-=uy*push}
-    const tow=(Math.cos(c.a)*ux+Math.sin(c.a)*uy)*Math.sign(c.v||1);if(tow>.3){if(c===pl.car&&Math.abs(c.v)>.2&&!(o.crashT>fr-20)){const k=Math.abs(c.v)/TYPES[c.type].max;crash(c,k,o);const sh=Math.min(6,k*7);if(!hit(o.x+ux*sh,o.y+uy*sh,2)){o.x+=ux*sh;o.y+=uy*sh}}else if(Math.abs(c.v)>.22)oops();c.v*=.5;if(!o.ai)o.v*=.5}}}}
+  const da=c.sw*.05*(1-DRV_TUNE.wideAtSpeed*r)*(slide?DRV_TUNE.hbTurn:1)*f*clamp(c.v/.12,-1,1);c.a+=da;
+  /* grip: when the nose turns, the car's momentum carries on the old way for a moment (heavier vehicles longer) */
+  {const heavy=Math.min(.08,((DRV_TUNE.mass[c.type]||1)-1)*.04),keep=slide?DRV_TUNE.hbKeep:Math.min(.9,DRV_TUNE.gripKeep+DRV_TUNE.gripSpeed*r+heavy),lim=Math.abs(c.v)*.9;
+  c.lat=clamp(((c.lat||0)*Math.cos(da)-c.v*Math.sin(da))*Math.pow(keep,f),-lim,lim);if(Math.abs(c.lat)<.002)c.lat=0;
+  if(Math.abs(c.lat)>.1){c.v*=Math.pow(.995,f);if(fr%3==0){const ca=Math.cos(c.a),sa=Math.sin(c.a),b=T.w*.4;fx(c.x-ca*b,c.y-sa*b,'dust',2,.1)}if(fr%12==0)buzz(15,.2)}}
+  c.roll=(c.roll||0)+((c.sw*r+(c.lat||0)*1.5)*DRV_TUNE.roll-(c.roll||0))*Math.min(1,.15*f);c.pit=(c.pit||0)+(clamp((c.v-v0)/Math.max(f,.01)*DRV_TUNE.pitch,-.05,.05)-(c.pit||0))*Math.min(1,.2*f);if(c.spin){c.a+=c.spin*f;c.spin*=Math.pow(.9,f);if(Math.abs(c.spin)<.001)c.spin=0}move(c,f)}
+function bump(c){for(const o of cars){if(o===c||(o.type=='heli'&&o.alt>.05))continue;const hitO=carOverlap(c,o);
+  if(hitO){const push=hitO.d/2,ux=hitO.x,uy=hitO.y;if(!o.ai&&!hit(o.x+ux*push,o.y+uy*push,2)){o.x+=ux*push;o.y+=uy*push}if(!hit(c.x-ux*push,c.y-uy*push,2)){c.x-=ux*push;c.y-=uy*push}
+    const tow=(Math.cos(c.a)*ux+Math.sin(c.a)*uy)*Math.sign(c.v||1);if(tow>.3){const mc=DRV_TUNE.mass[c.type]||1,mo=DRV_TUNE.mass[o.type]||1,keep=clamp((mc-.2*mo)/(mc+mo)+.1,.1,.85);if(c===pl.car&&o.type!='heli'&&Math.abs(c.v)>.08){const sp=Math.abs(c.v)*tow*1.5*mc/(mc+mo);o.kx=ux*sp;o.ky=uy*sp}if(c===pl.car&&Math.abs(c.v)>.2&&!(o.crashT>fr-20)){const k=Math.abs(c.v)/TYPES[c.type].max;crash(c,k,o);const sh=Math.min(6,k*7);if(!hit(o.x+ux*sh,o.y+uy*sh,2)){o.x+=ux*sh;o.y+=uy*sh}}else if(Math.abs(c.v)>.22)oops();c.v*=keep;if(!o.ai)o.v*=.5}}}}
+/* a car you've shunted skids off and comes to rest, stopping at walls */
+function knockStep(c,f){if(!c.kx&&!c.ky)return;const X=c.x+c.kx*f,Y=c.y+c.ky*f;if(!hit(X,Y,2)){c.x=X;c.y=Y}else c.kx=c.ky=0;const d=Math.pow(.86,f);c.kx*=d;c.ky*=d;if(Math.abs(c.kx)+Math.abs(c.ky)<.01)c.kx=c.ky=0}
 function oops(){if(bumpCD>0)return;bumpCD=4;toast(['Sorry! Sorry!','Oops. Careful, Sam.','"Watch it, love!"','Whoops!'][R()*4|0])}
 /* ---------- feel: haptics, crash physics, jumping, startled pedestrians, sound effects (all slapstick, nobody gets hurt) ---------- */
 const HAPT={on:true,last:0};try{HAPT.on=localStorage.getItem('gtab-haptic')!=='off'}catch(e){}
@@ -62,7 +87,7 @@ const YELP=['"Woah!"','"Blimey!"','"Mind out!"','"Easy, tiger!"','"Steady on!"',
   RAMMED=['"Oi! Eyes on the road, Sam!"','*HOOOONK* "Really, mate?!"','"My no-claims bonus!" They shake their head, then laugh.','*Beep beep beep!* An outraged little toot.','"I only just got it washed!"'];
 let yelpCD=0;
 function crash(c,k,o){/* k: impact 0..1 (speed against top speed); o: the other car, if any */k=clamp(k,0,1);c.spin=(c.spin||0)+(R()-.5)*.16*k;c.crashT=fr;c.crashK=k;shake=Math.max(shake,1.2+k*6);
-  const sg=Math.sign(c.v||1),nx=c.x+Math.cos(c.a)*TYPES[c.type].w*.45*sg,ny=c.y+Math.sin(c.a)*TYPES[c.type].w*.45*sg;
+  const sg=Math.sign(c.v||1),nx=c.x+Math.cos(c.a)*BODY[c.type][0]*sg,ny=c.y+Math.sin(c.a)*BODY[c.type][0]*sg;
   fx(nx,ny,'spark',3+k*14|0,.5);if(k>.35){fx(nx,ny,'debris',3+k*9|0,.6);fx(nx,ny,'dust',4+k*5|0,.1)}
   sfxCrunch(k);buzz(k>.6?[70,40,110]:k>.35?60:25,.3+k*.7);
   if(o){o.crashT=fr;o.crashK=k*.8;o.spin=(o.spin||0)+(R()-.5)*.1*k;if(bumpCD<=0){bumpCD=3;toast(RAMMED[R()*RAMMED.length|0])}}

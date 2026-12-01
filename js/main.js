@@ -29,7 +29,7 @@ function heliFly(c,thr,steer,f){const T=TYPES.heli;c.vx=c.vx||0;c.vy=c.vy||0;c.y
 let heli=null;
 function ensureHeli(){if(heli&&cars.includes(heli))return;const g=nearWalk(1010,1830);heli=mkParked('heli',g.x,g.y,-.4,'#16181c');heli.own=1;heli.alt=0;cars.push(heli)}
 function step(f,dt){heliStep(f);if(fr%40==0)updateRoute();if(pl.car){carStep(f);pl.jz=0;pl.jv=0}else if(pl.chute){chuteStep(f)}else{jumpStep(f);footStep(f)}pedFeel(f);
-  for(const c of cars){if(c===pl.car)continue;if(c.spin){c.a+=c.spin*f;c.spin*=Math.pow(.88,f);if(Math.abs(c.spin)<.001)c.spin=0}if(c.ai)aiStep(c,f);else if(Math.abs(c.v)>.004){c.v*=.94;move(c,f)}}
+  for(const c of cars){if(c===pl.car)continue;knockStep(c,f);if(c.spin){c.a+=c.spin*f;c.spin*=Math.pow(.88,f);if(Math.abs(c.spin)<.001)c.spin=0}if(c.ai)aiStep(c,f);else if(Math.abs(c.v)>.004){c.v*=.94;move(c,f)}}
   dogStep(f);worldStep(f);if(fr%30==0)maintain();misUpdate(dt);bumpCD-=dt;shake=Math.max(0,shake-f*.3);if(fr%9==0)syncCrew()}
 function loop(t){requestAnimationFrame(loop);const ms=Math.min(50,t-lt);lt=t;const f=ms/16.67,dt=ms/1000;fr++;
   if(started&&!paused&&ready)step(f,dt);else if(!started)att+=ms;

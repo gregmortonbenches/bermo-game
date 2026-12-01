@@ -13,7 +13,7 @@ function twoStep(c,f){const v=inVec(),mag=v.m,T=TYPES[c.type],hb=K.brake||btnB;
   const tv=hb?0:T.max*mag;c.v+=(tv-c.v)*Math.min(1,(tv>c.v?.03:.08)*f);
   const vx=Math.cos(c.a)*c.v*f,vy=Math.sin(c.a)*c.v*f;
   if(!hit(c.x+vx,c.y+vy,1.2)){c.x+=vx;c.y+=vy}else if(!hit(c.x+vx,c.y,1.2)){c.x+=vx;c.v*=.97}else if(!hit(c.x,c.y+vy,1.2)){c.y+=vy;c.v*=.97}else{if(c===pl.car&&c.v>T.max*.45)crash(c,c.v/T.max*.6);c.v*=.5}
-  for(const o of cars){if(o===c||o.ai)continue;const dx=o.x-c.x,dy=o.y-c.y,d=hyp(dx,dy),md=(T.w+TYPES[o.type].w)*.3;if(d<md&&d>0){const ps=(md-d),ux=dx/d,uy=dy/d;if(!hit(c.x-ux*ps,c.y-uy*ps,1.2)){c.x-=ux*ps;c.y-=uy*ps}}}}
+  for(const o of cars){if(o===c||o.ai)continue;const ov=carOverlap(c,o);if(ov){const ps=ov.d,ux=ov.x,uy=ov.y;if(!hit(c.x-ux*ps,c.y-uy*ps,1.2)){c.x-=ux*ps;c.y-=uy*ps}}}}
 function carStep(f){const c=pl.car;if(TWO[c.type]){twoStep(c,f);return}let thr=0,steer=0;const hb=K.brake||btnB;
   if(joy.m>.2){const v=inVec(),df=angDiff(Math.atan2(v.y,v.x),c.a);if(Math.abs(df)>2.3&&c.v<.1)thr=-v.m;else{thr=v.m;steer=clamp(df*2.2,-1,1)}}
   else{thr=K.up-K.down;steer=K.right-K.left}
@@ -44,10 +44,10 @@ function streetAt(x,y){let b='',bd=196,bv=null;for(let gx=(x>>6)-1;gx<=(x>>6)+1;
   /* grass and plaza (parks, squares) only borrow the road's name right at the kerb */
   if(b&&bd>25){const t=tAt(x,y);if(t==5||t==6)return ''}
   return b}
-function enterCar(c){sfxThud();c.v=0;c.ai=false;pl.car=c;pl.z=0;if(c.type!='heli')unstick(c);if(c.type=='heli')toast(['A pilot on a tea break waves: "Bring it back in one piece, love!" ','You leave a note on the pad: "Borrowed, sorry! Back soon." ','The radio crackles: "...fine, but no loop-the-loops." '][R()*3|0]+(matchMedia('(pointer:fine)').matches?'Q to climb, Space to descend.':'Hold UP to climb, DOWN to descend.'))}
+function enterCar(c){sfxThud();c.v=0;c.lat=0;c.kx=c.ky=0;c.ai=false;pl.car=c;pl.z=0;if(c.type!='heli')unstick(c);if(c.type=='heli')toast(['A pilot on a tea break waves: "Bring it back in one piece, love!" ','You leave a note on the pad: "Borrowed, sorry! Back soon." ','The radio crackles: "...fine, but no loop-the-loops." '][R()*3|0]+(matchMedia('(pointer:fine)').matches?'Q to climb, Space to descend.':'Hold UP to climb, DOWN to descend.'))}
 function leaveCar(){const c=pl.car;if(!c)return;if(c.type!='heli')sfxThud();let roof=0;if(c.type=='heli'){if(!c.landed&&((c.alt||0)-heliFloor(c))*55>2.5){startChute((c.alt||0)*55,0,0);return}if(!c.landed){toast(matchMedia('(pointer:fine)').matches?'Lower it down first: hold Space to descend, Q to climb.':'Lower it down first: hold DOWN to descend.');return}
     roof=heliFloor(c)*55;if(!roof&&tAt(c.x,c.y)==3){toast("That's the Thames. Find somewhere dry.");return}c.v=0;c.vx=0;c.vy=0;toast(roof?'Touchdown on the roof. Mind the edge!':'Touchdown.')}
-  c.v=0;pl.car=null;if(c.type=='heli'){const sa=Math.sin(c.a),ca=Math.cos(c.a);let done=false;for(const s of [1,-1,1.6,-1.6,.6,-.6]){const x=c.x-sa*7*s,y=c.y+ca*7*s,r=R3.roofAt(x,y);if(Math.abs(r-roof)<.5&&(roof>0||!hit(x,y,2)&&!hitW(x,y))){pl.x=x;pl.y=y;done=true;break}}if(!done){pl.x=c.x-Math.sin(c.a)*4;pl.y=c.y+Math.cos(c.a)*4}pl.z=roof;if(c.borrowed)giveBack(c);return}
+  c.v=0;c.lat=0;pl.car=null;if(c.type=='heli'){const sa=Math.sin(c.a),ca=Math.cos(c.a);let done=false;for(const s of [1,-1,1.6,-1.6,.6,-.6]){const x=c.x-sa*7*s,y=c.y+ca*7*s,r=R3.roofAt(x,y);if(Math.abs(r-roof)<.5&&(roof>0||!hit(x,y,2)&&!hitW(x,y))){pl.x=x;pl.y=y;done=true;break}}if(!done){pl.x=c.x-Math.sin(c.a)*4;pl.y=c.y+Math.cos(c.a)*4}pl.z=roof;if(c.borrowed)giveBack(c);return}
   pl.z=0;const sa=Math.sin(c.a),ca=Math.cos(c.a);let ok=false;for(const s of [1,-1,2,-2]){const o=3.5,x=c.x-sa*o*s,y=c.y+ca*o*s;if(!hit(x,y,2)&&!hitW(x,y)){pl.x=x;pl.y=y;ok=true;break}}if(!ok){const w=nearWalk(c.x,c.y);pl.x=w.x;pl.y=w.y}if(c.borrowed)giveBack(c)}
 
 /* ---------- the lost dog ---------- */

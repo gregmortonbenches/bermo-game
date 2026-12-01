@@ -288,3 +288,9 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - `riverBanks()` in r3d.js: LiDAR heights rose through the Thames as pale square slabs (round boats, along both banks, over the Tower Bridge roadway). Height cells well out in the water drop to river level, the ground is cut along the river edge by a discard shader used only on the cells that touch it, and a stone embankment wall closes the gap. Visual only. Not checked on a phone.
 - `bark()` in r3d.js: patched bark on pale London planes, dark dashes on silver birches (shader only, fades with distance).
 
+
+## Driving rework (2026-12-01, asked for by Greg)
+- Collisions use real vehicle footprints (`BODY`, `carOverlap` in js/vehicles.js) instead of large circles; walls are felt at the bumper.
+- Grip and sideways slip (`c.lat`), handbrake turns, angled wall hits slide along, shunted cars skid, heavier vehicles push harder (`DRV_TUNE`).
+- Traffic about 20 mph (buses 17, two-wheelers 14); player top speed about 35 mph (buses 26). Narrow two-way streets have two separate lanes.
+- Not done: road widening. Judge by feel first. Measured in scripts only, not felt on a phone.
