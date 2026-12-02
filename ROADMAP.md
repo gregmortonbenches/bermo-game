@@ -302,3 +302,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Pylon stonework, Christmas bulbs (2026-12-01, play-test round 38)
 - Tower Bridge approach pylons have string courses, arrow slits and corner turrets; the shop pass can hang a front on them (The Vault).
 - Christmas bulbs are small 8-triangle drops instead of cubes.
+
+## Footpaths, diagonal lawns (2026-12-02, play-test round 42)
+- Footpaths carry a soft gravel texture (`pathT` in r3d.js) instead of one flat colour.
+- Lawn row smoothing now joins rows that only touch at a corner, so steep diagonal lawn edges are no longer saw-toothed.
