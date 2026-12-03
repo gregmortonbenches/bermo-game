@@ -310,3 +310,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Rain puddles, haze follows the sky (2026-12-03, play-test round 43)
 - Rain puddles reflect much less (they read as white discs lying on the road).
 - `THREE.ShaderChunk.fog_*` is extended in r3d.js so fogged things take the sky's colour above the horizon (far towers no longer stand as pale boxes). If the sky shader's gradient changes, change this to match.
+
+## Car camera by walls, road tone (2026-12-03, play-test round 44)
+- When a wall behind pulls the chase camera in close to a car, it now rises over the roof and aims a little past the car (`camLift` in r3d.js); before, it could end up inside the bodywork. Two-wheelers, helicopter and on foot unchanged.
+- Asphalt base lightened (#46484e to #5e6066) so roads no longer read as black.
