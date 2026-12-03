@@ -317,4 +317,4 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## Jay the Fisher FC footballer (2026-12-03, asked for by Greg)
 - A `footballer` special outside The Old Justice (Farncombe Street): keepy-uppies, a chat, and a kind act. Wavy black and white shirt (`kitShirt` in r3d.js) from Greg's photo; the crest, adidas mark and sponsor are plain shapes, not copied.
-- Noticed, not changed: `world3d.json` fronts has a "THE OLD JUSTICE" pub front at The Old Bank's spot on Southwark Park Road.
+- Greg confirmed the pub is the one between Bevington Street and Farncombe Street: its painted front in `world3d.json` moved there from The Old Bank's spot on Southwark Park Road (which now gets its own named front).

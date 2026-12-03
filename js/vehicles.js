@@ -31,7 +31,7 @@ const okDir=(e,fw)=>!e.ow||(e.ow==1)==fw;const laneOff=e=>e.ow?e.w*.1:e.w<=15?cl
 function aiStep(c,f){const e=EDGES[c.e],[x,y,hx,hy]=edgePos(e,c.s,c.fw),off=laneOff(e),tx=x+hy*off,ty=y-hx*off;
   const fx=c.x+Math.cos(c.a)*(TYPES[c.type].w*.7),fy=c.y+Math.sin(c.a)*(TYPES[c.type].w*.7);let blkP=!pl.car&&(hyp(pl.x-fx,pl.y-fy)<5||(c.rt!=null?busBeside(c,pl.x,pl.y):hyp(pl.x-c.x,pl.y-c.y)<TYPES[c.type].w*.6)),blk=blkP||(pl.car&&pl.car.type!='heli'&&hyp(pl.car.x-fx,pl.car.y-fy)<9);const blkC=!blkP&&blk;
   if(!blk)for(const q of peds)if(hyp(q.x-fx,q.y-fy)<4){blkP=blk=true;break}
-  if(!blk)for(const q of specials)if(hyp(q.x-fx,q.y-fy)<4){blkP=blk=true;break}
+  if(!blk)for(const q of specials)if(!q.kit/* Jay stands tight to the pub wall on a very narrow pavement: don't queue the street for him */&&hyp(q.x-fx,q.y-fy)<4){blkP=blk=true;break}
   if(!blk)for(const o of cars)if(o!==c&&Math.abs(o.x-fx)<6&&Math.abs(o.y-fy)<6&&!(Math.cos(o.a-c.a)<-.7&&Math.abs((o.y-c.y)*Math.cos(c.a)-(o.x-c.x)*Math.sin(c.a))>2.6)){blk=true;break}
   if(dog&&hyp(dog.x-fx,dog.y-fy)<6)blk=true;
   if(blk&&(c.ghost<=0||blkP)){c.wait+=f;c.v=0;if(blkP){c.ghost=0;if(c.wait>90&&c.wait-f<=90&&hyp(pl.x-c.x,pl.y-c.y)<20)toast(['*Beep beep*','"After you, mate!"','The driver waits patiently.'][R()*3|0])}else if(blkC&&c.rt==null&&c.wait>30&&Math.cos(pl.car.a-c.a)<-.5&&okDir(e,!c.fw)){/* nose to nose with the player on a narrow street: the other driver politely turns round */c.fw=!c.fw;c.s=e.len-c.s;c.wait=0;if(hyp(pl.car.x-c.x,pl.car.y-c.y)<30)toast('The other driver gives you a wave and turns round.')}else if(c.wait>180){c.ghost=50;c.wait=0}}
