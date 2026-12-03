@@ -364,6 +364,47 @@ function riverBanks(WD){if(!TERR.has)return null;const S=2,w=Math.ceil(W/S),h=Ma
     sh.fragmentShader='uniform sampler2D tRiv;varying vec2 vRiv;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vRiv.x>0.&&vRiv.y>0.&&vRiv.x<1.&&vRiv.y<1.&&texture2D(tRiv,vRiv).r>.5)discard;\n#include <map_fragment>')};
   /* which ground cells (metres) are dry, touch the river, or lie wholly in it */
   return{mat:cut,cell:(x0,z0,x1,z1)=>{if(x0<0||z0<0||x1>W*K||z1>H*K)return 0;let a=0,n=0;for(let z=z0;z<=z1+.01;z+=(z1-z0)/6)for(let x=x0;x<=x1+.01;x+=(x1-x0)/6){n++;if(wet(x/K,z/K))a++}return a==0?0:a==n?2:1}}}
+/* Estimated fences (Greg, 2026-12-03: guess where they should be instead of waiting for open fence data). Nothing here is surveyed: it is worked out from the map's lawns, small greens and houses. Timber fences round back gardens by houses, with dividers running back from terraces; low black railings round estate lawns and small greens. All are low enough to jump (FLOW), each long run has gate gaps, and they stay off roads, paths, water, buildings and the places the game sends you. Runs last, so nothing placed earlier moves; no random calls. */
+function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W/C),ch=Math.ceil(H/C),LW=new Uint8Array(cw*ch);
+  for(const [x,y,w,h] of WD.gard)for(let j=y/C|0;j<(y+h)/C&&j<ch;j++)for(let i=x/C|0;i<(x+w)/C&&i<cw;i++)LW[j*cw+i]=1;
+  const lawn=(x,y)=>{const i=x/C|0,j=y/C|0;return i>=0&&j>=0&&i<cw&&j<ch&&LW[j*cw+i]===1};
+  const mask=draw=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#000';draw(g);const d=g.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<m.length;i++)m[i]=d[i*4+3]>100;c.width=c.height=0;return m};
+  const line=(g,f)=>{g.beginPath();for(let i=0;i<f.length;i+=2)i?g.lineTo(f[i],f[i+1]):g.moveTo(f[i],f[i+1])};
+  /* ways stay open, and so does a ring round every named place and shop */
+  const KEEP=mask(g=>{for(const r of WD.r){line(g,r[0]);g.lineWidth=r[1]+3;g.stroke()}for(const f of [...(WD.foot||[]),...(WD.cyc||[])]){line(g,f);g.lineWidth=4;g.stroke()}for(const p of [...D.pool,...D.shops]){g.beginPath();g.arc(p[2],p[3],9,0,7);g.fill()}});
+  const HOMES=mask(g=>{for(const b of WD.b){if(b[2]!='terrace'&&b[5]!='house'&&b[5]!='terrace')continue;line(g,b[0]);g.closePath();g.lineWidth=36;g.stroke();g.fill()}});
+  const free=(x,y)=>{const X=x|0,Y=y|0;if(X<2||Y<2||X>=W-2||Y>=H-2)return false;const i=Y*W+X,t=tAt(x,y);return !KEEP[i]&&!FB[i]&&!onRoadPx(x,y)&&t!=2&&t!=3&&t!=4};
+  const RAILT=MAT.rail.clone();RAILT.side=THREE.DoubleSide;const RG=GB(),TB={},FMAT=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});let nT=0,nR=0,cells=0;
+  /* one straight piece, a to b in map pixels, at most about 4 m long: a panel and a post only, to keep the vertex count down */
+  const piece=(ax,ay,bx,by,timber)=>{const x0=ax*K,z0=ay*K,x1=bx*K,z1=by*K,len=hyp(x1-x0,z1-z0);if(len<.3)return;const nx=-(z1-z0)/len,nz=(x1-x0)/len;
+    if(timber){const k=tile(x0,z0),V=TB[k]||(TB[k]=VB()),q=(a,b,e,f,col)=>{_c.set(col);for(const v of [a,b,e,a,e,f]){V.p.v3(v);V.n.v3([nx,0,nz]);V.c.p3(_c.r,_c.g,_c.b)}},ux=(x1-x0)/len*.07,uz=(z1-z0)/len*.07;
+      q([x0,.04,z0],[x1,.04,z1],[x1,1.2,z1],[x0,1.2,z0],['#8a6a48','#7a5c3e','#94744f'][((ax*7+ay*3)|0)%3]);q([x0-ux,0,z0-uz],[x0+ux,0,z0+uz],[x0+ux,1.32,z0+uz],[x0-ux,1.32,z0-uz],'#4e3a26');nT+=len}
+    else{quad(RG,[x0,.05,z0],[x1,.05,z1],[x1,1.0,z1],[x0,1.0,z0],[nx,0,nz],0,len/1.1,0,1);nR+=len}
+    for(let k=0;k<=len;k+=.4){const X=((x0+(x1-x0)*k/len)/K)|0,Y=((z0+(z1-z0)*k/len)/K)|0;if(X>=0&&Y>=0&&X<W&&Y<H){const i=Y*W+X;if(!FB[i]){FLOW[i]=1;FB[i]=1;cells++}}}};
+  /* a polyline: checked every 2 px, built in short pieces, with a 2 m gate gap about every 17 m */
+  let since=11;const run=(pts,kind)=>{for(let i=0;i+1<pts.length;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],L=hyp(bx-ax,by-ay);if(L<.5)continue;const dx=(bx-ax)/L,dy=(by-ay)/L;let s=null;
+      const end=t=>{if(s!==null&&t-s>=2){const n=Math.ceil((t-s)/5.2);for(let k=0;k<n;k++){const u=s+(t-s)*k/n,v=s+(t-s)*(k+1)/n,tm=kind!=null?kind:!!HOMES[((ay+dy*u)|0)*W+((ax+dx*u)|0)];piece(ax+dx*u,ay+dy*u,ax+dx*v,ay+dy*v,tm)}}s=null};
+      for(let t=0;t<L;t+=1){since++;const gate=since>21;if(since>23.8)since=0;const ok=!gate&&free(ax+dx*t,ay+dy*t);if(ok){if(s===null)s=t}else end(t)}end(L)}};
+  /* 1. round the lawns: boundary of the lawn cells, joined into chains, then straightened */
+  const E=new Map(),key=(i,j)=>j*(cw+1)+i,add=(a,b)=>{for(const [p,q] of [[a,b],[b,a]]){let l=E.get(p);if(!l)E.set(p,l=[]);l.push(q)}};
+  /* tiny scraps of lawn are left alone */
+  const seen=new Uint8Array(cw*ch);for(let s=0;s<LW.length;s++){if(!LW[s]||seen[s])continue;const st=[s],comp=[];seen[s]=1;while(st.length){const c=st.pop();comp.push(c);for(const n of [c-1,c+1,c-cw,c+cw])if(n>=0&&n<LW.length&&LW[n]&&!seen[n]){seen[n]=1;st.push(n)}}
+    if(comp.length<12)continue;for(const c of comp){const i=c%cw,j=c/cw|0,x=i*C,y=j*C;
+      if(!LW[c-cw]&&free(x+2,y-2))add(key(i,j),key(i+1,j));if(!LW[c+cw]&&free(x+2,y+C+2))add(key(i,j+1),key(i+1,j+1));if(!LW[c-1]&&free(x-2,y+2))add(key(i,j),key(i,j+1));if(!LW[c+1]&&free(x+C+2,y+2))add(key(i+1,j),key(i+1,j+1))}}
+  const pt=k=>[(k%(cw+1))*C,(k/(cw+1)|0)*C],take=(a,b)=>{const l=E.get(a),i=l.indexOf(b);if(i<0)return false;l.splice(i,1);const m=E.get(b);m.splice(m.indexOf(a),1);return true};
+  const simp=(P,tol)=>{if(P.length<3)return P;const [ax,ay]=P[0],[bx,by]=P[P.length-1],dx=bx-ax,dy=by-ay,L=hyp(dx,dy);let best=0,bi=0;for(let i=1;i<P.length-1;i++){const d=L<.1?hyp(P[i][0]-ax,P[i][1]-ay):Math.abs((P[i][0]-ax)*dy-(P[i][1]-ay)*dx)/L;if(d>best){best=d;bi=i}}return best<=tol?[P[0],P[P.length-1]]:[...simp(P.slice(0,bi+1),tol).slice(0,-1),...simp(P.slice(bi),tol)]};
+  for(const pass of [1,0])for(const [k0,l] of E){if(pass&&l.length!==1)continue;while(l.length){let a=k0,b=l[0];const chain=[pt(a)];while(b!==undefined&&take(a,b)){chain.push(pt(b));a=b;b=(E.get(a)||[])[0]}if(chain.length>2)run(simp(chain,3.2))}}
+  /* 2. dividers between back gardens: every 5.5 m along a terrace wall that looks onto lawn */
+  let nd=0;for(const b of WD.b){if(b[2]!='terrace'||b[1]>13)continue;const f=b[0],P=[];for(let i=0;i<f.length;i+=2)P.push([f[i],f[i+1]]);
+    for(let i=0;i<P.length;i++){const [ax,ay]=P[i],[bx,by]=P[(i+1)%P.length],L=hyp(bx-ax,by-ay);if(L<9)continue;const dx=(bx-ax)/L,dy=(by-ay)/L;let nx=dy,ny=-dx;if(inPoly((ax+bx)/2+nx,(ay+by)/2+ny,P)){nx=-nx;ny=-ny}
+      for(let u=3.6;u<L-3;u+=7.2){const x=ax+dx*u,y=ay+dy*u;if(!(lawn(x+nx*3,y+ny*3)||lawn(x+nx*5,y+ny*5)))continue;let t=1;while(t<14&&free(x+nx*(t+1),y+ny*(t+1))&&(t<4||lawn(x+nx*(t+1),y+ny*(t+1))))t++;if(t>=4){since=0;run([[x+nx*1.2,y+ny*1.2],[x+nx*t,y+ny*t]],true);nd++}}}}
+  /* 3. low railings round the small greens (the big parks already have their railings) */
+  for(const f of WD.green){let A=0;const n=f.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;A+=f[i*2]*f[j*2+1]-f[j*2]*f[i*2+1]}A=Math.abs(A/2*K*K);if(A<150||A>=8000)continue;
+    const P=[];for(let i=0;i<f.length;i+=2)P.push([f[i],f[i+1]]);P.push(P[0]);if(hyp(P[0][0]-1006,P[0][1]-1815)<110)continue;since=10;run(P,false)}
+  let nv=RG.p.length/3;for(const k in TB){nv+=TB[k].p.length/3;const m=new THREE.Mesh(vgeo(TB[k]),FMAT);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}
+  /* back gardens (lawn by houses): the game does not drop people or errands in them */
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++)if(LW[j*cw+i]&&HOMES[Math.min(H-1,j*C+2)*W+Math.min(W-1,i*C+2)])LW[j*cw+i]=2;window.inBackGarden=(x,y)=>{const i=x/C|0,j=y/C|0;return i>=0&&j>=0&&i<cw&&j<ch&&LW[j*cw+i]===2};
+  mesh(RG,RAILT,false);R3DBG.estFence={verts:nv,timberM:Math.round(nT),railM:Math.round(nR),dividers:nd,cells}}
 function build(WD){
   initWet();
   /* Harris Academy Bermondsey (Southwark Park Road): the school blocks are three to four storeys; one OSM block came through at 33 m and rendered as a glass tower */
@@ -940,6 +981,7 @@ function build(WD){
   for(const [x,y,z,nx,nz] of HOIST){const V=fv(x,z);addBox(V,.3,.3,1.6,x+nx*.7,y,z+nz*.7,'#2a2a2a',Math.atan2(nx,nz));addBox(V,.04,1.2,.04,x+nx*1.4,y-.7,z+nz*1.4,'#555');addBox(V,.2,.25,.15,x+nx*1.4,y-1.35,z+nz*1.4,'#333')}
   for(let n=0;n<ADJ.length;n++){if(ADJ[n].length<3)continue;const [jx,jy]=D.nodes[n];for(let k=0;k<4;k++){if(R()<.35)continue;const a=PI/4+k*PI/2;let X=jx,Y=jy,ok=false;for(let r=4;r<26;r+=1.5){X=jx+Math.cos(a)*r;Y=jy+Math.sin(a)*r;const t=tAt(X,Y);if(t==0&&!FB[(Y|0)*W+(X|0)]){ok=true;break}if(t!=1&&t!=7)break}
     if(!ok)continue;X+=Math.cos(a)*1.2;Y+=Math.sin(a)*1.2;const mx=X*K,mz=Y*K,V=fv(mx,mz);addBox(V,.2,.95,.2,mx,.48,mz,'#1a1a1c');addBox(V,.26,.08,.26,mx,.8,mz,'#b89030')}}
+  estFences(WD,tile,onRoadPx);
   for(const k in fb){const m=vmesh(fb[k]);m.matrixAutoUpdate=false;scene.add(m)}
   landmarks();places();
   // Bell's Cafe kiosk in Bermondsey Spa Gardens

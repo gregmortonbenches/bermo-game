@@ -321,3 +321,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## River below street level (2026-12-03, asked for by Greg: "looks the same level as the road")
 - Thames and docks drawn at `RIVL` (-3.2 m) with an embankment wall, coping and railings (`riverBanks()` in r3d.js); houseboats, HMS Belfast and Tower Bridge brought down or given piers to match. Visual only; `?flat` keeps level water. The foreshore beaches are not modelled.
+
+## Estimated fences (2026-12-03, asked for by Greg instead of open fence data)
+- `estFences()` in r3d.js guesses boundaries from the map's lawns, small greens and houses: timber fences and dividers for back gardens, low railings elsewhere. Not surveyed, and no Street View was used. All jumpable, with gate gaps; people and errands are not spawned in back gardens. About 250k vertices.
+- This replaces the waiting item about OpenStreetMap barrier lines. Correct individual streets from Greg's screenshots.
