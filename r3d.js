@@ -45,6 +45,11 @@ function cullFar(){const q=QL();if(!q.cull&&!qCull)return;const lim=q.cull?scene
     if(far&&o.visible){o.visible=false;o.userData.qHid=true}else if(!far&&o.userData.qHid){o.visible=true;o.userData.qHid=false}}qCull=q.cull}
 const hemi=new THREE.HemisphereLight(0xa8c0e0,0x6a5a44,.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2dc,1.7);sun.castShadow=true;const SM=mob?1024:2048;sun.shadow.mapSize.set(SM,SM);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:280});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+/* haze follows the sky: above about 6 degrees the sky turns bluer than the flat fog colour, which left far-off towers standing as pale boxes (same height curve as the sky shader) */
+THREE.ShaderChunk.fog_pars_vertex+='\n#ifdef USE_FOG\nvarying vec2 vFogUp;\n#endif';
+THREE.ShaderChunk.fog_vertex+='\n#ifdef USE_FOG\nvFogUp=vec2(dot(mvPosition.xyz,viewMatrix[1].xyz),length(mvPosition.xyz));\n#endif';
+THREE.ShaderChunk.fog_pars_fragment+='\n#ifdef USE_FOG\nvarying vec2 vFogUp;\n#endif';
+THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor','fogColor*(1.-vec3(.32,.22,.07)*pow(clamp((vFogUp.x/max(vFogUp.y,.001)-.1)/.9,0.,1.),.6)), fogFactor');
 scene.fog=new THREE.Fog(0xb8c8dc,80,400);scene.background=new THREE.Color(0xb8c8dc);
 
 /* ---------- textures ---------- */
@@ -615,7 +620,7 @@ function build(WD){
      acc-=L}}window.R3DBG&&(R3DBG.parkLamps=np)}
   if(WETENV){let h=97531;const pr=()=>{h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909);return((h>>>0)%10000)/10000};
    const at=ctex(64,64,(g,w,hh)=>{/* the alpha map reads brightness, so it needs a black ground: on a clear canvas every painted pixel came out solid white and puddles were hard-edged discs */g.fillStyle='#000';g.fillRect(0,0,w,hh);for(let k=0;k<5;k++){const r=g.createRadialGradient(32+(pr()-.5)*14,32+(pr()-.5)*10,0,32,32,24-k*2);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.7,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,hh)}},false);at.colorSpace=THREE.NoColorSpace;
-   const pm=new THREE.MeshPhongMaterial({color:0x2a3038,specular:0x9aa8b8,shininess:140,envMap:WETENV,combine:THREE.MixOperation,reflectivity:.6,alphaMap:at,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});pm.userData.r0=.6;WETM.push(pm);
+   const pm=new THREE.MeshPhongMaterial({color:0x2a3038,specular:0x20262e,shininess:140,envMap:WETENV,combine:THREE.MixOperation,reflectivity:.3,alphaMap:at,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});pm.userData.r0=.3;WETM.push(pm);/* faint on purpose: with a strong sky reflection every puddle read as a white disc lying on the road */
    const PS=[];for(const r of roads){if(['service','track','pedestrian'].includes(r.c))continue;let acc=7+pr()*10;for(let i=1;i<r.p.length;i++){const [ax,az]=r.p[i-1],[bx,bz]=r.p[i],L=hyp(bx-ax,bz-az);if(L<.01)continue;const ux=(bx-ax)/L,uz=(bz-az)/L;
      while(acc<L){const side=pr()<.5?1:-1,o=(r.w/2-.6-pr()*.8)*side;PS.push([ax+ux*acc-uz*o,az+uz*acc+ux*o,Math.atan2(uz,ux),1.6+pr()*3.2,.7+pr()*1.1]);acc+=9+pr()*22}acc-=L}}
    const pg=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),pu=new THREE.InstancedMesh(pg,pm,PS.length),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3();

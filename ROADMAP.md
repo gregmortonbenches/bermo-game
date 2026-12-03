@@ -306,3 +306,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Footpaths, diagonal lawns (2026-12-02, play-test round 42)
 - Footpaths carry a soft gravel texture (`pathT` in r3d.js) instead of one flat colour.
 - Lawn row smoothing now joins rows that only touch at a corner, so steep diagonal lawn edges are no longer saw-toothed.
+
+## Rain puddles, haze follows the sky (2026-12-03, play-test round 43)
+- Rain puddles reflect much less (they read as white discs lying on the road).
+- `THREE.ShaderChunk.fog_*` is extended in r3d.js so fogged things take the sky's colour above the horizon (far towers no longer stand as pale boxes). If the sky shader's gradient changes, change this to match.
