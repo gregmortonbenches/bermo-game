@@ -314,3 +314,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Car camera by walls, road tone (2026-12-03, play-test round 44)
 - When a wall behind pulls the chase camera in close to a car, it now rises over the roof and aims a little past the car (`camLift` in r3d.js); before, it could end up inside the bodywork. Two-wheelers, helicopter and on foot unchanged.
 - Asphalt base lightened (#46484e to #5e6066) so roads no longer read as black.
+
+## Jay the Fisher FC footballer (2026-12-03, asked for by Greg)
+- A `footballer` special outside The Old Justice (Farncombe Street): keepy-uppies, a chat, and a kind act. Wavy black and white shirt (`kitShirt` in r3d.js) from Greg's photo; the crest, adidas mark and sponsor are plain shapes, not copied.
+- Noticed, not changed: `world3d.json` fronts has a "THE OLD JUSTICE" pub front at The Old Bank's spot on Southwark Park Road.

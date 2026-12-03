@@ -40,7 +40,7 @@ function ctxAct(){if(!ready)return null;if(!pl.car&&pl.z>0){const c=nearOwn();re
   if(nearP('manze'))return{l:'Manze',f:manzeDlg};if(nearP('flat'))return{l:'Home',f:flatDlg};if(nearP('pozies'))return{l:"Pozie's",f:poziesDlg};
   if(nearP('library'))return{l:'Library',f:libraryDlg};if(nearP('cycles'))return{l:'Cycles',f:cyclesDlg};
   if(nearP('bells'))return{l:"Bell's Cafe",f:bellsDlg};
-  {const q=nearSpecial();if(q&&q.kind=='bell')return{l:'Chat with Bell',f:bellsDlg};if(q)return q.kind=='monk'?{l:q.walker?'Chat with the monks':'Chat with the monk',f:()=>monkDlg(q)}:{l:'The Beatboxing Boxer',f:()=>boxerDlg(q)}}
+  {const q=nearSpecial();if(q&&q.kind=='bell')return{l:'Chat with Bell',f:bellsDlg};if(q&&q.kind=='footballer')return{l:'Chat with the footballer',f:()=>footyDlg(q)};if(q)return q.kind=='monk'?{l:q.walker?'Chat with the monks':'Chat with the monk',f:()=>monkDlg(q)}:{l:'The Beatboxing Boxer',f:()=>boxerDlg(q)}}
   {const q=nearPed();if(q&&q.postie)return{l:'Say hello to the postie',f:()=>pedDlg(q)};if(q)return{l:q.dog?'Chat · '+q.dog.n:'Chat',f:()=>pedDlg(q)}}
   {const sh=nearShop();if(sh)return{l:sh[0],f:()=>shopDlg(sh)}}
   if(nearLake())return{l:'Ducks',f:duckDlg};
