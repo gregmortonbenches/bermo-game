@@ -156,7 +156,11 @@ const waterT=ctex(256,256,(g,w,h)=>{g.fillStyle='#667c80';/* Thames slate: the o
 /* footpaths: fine gravel grain and soft worn patches, so they don't read as flat slabs of one colour; own PRNG, drawn wrapped */
 const pathT=ctex(256,256,(g,w,h)=>{let q=4177;const r=()=>(q=(q*16807)%2147483647)/2147483647;g.fillStyle='#ececec';g.fillRect(0,0,w,h);for(let i=0;i<16;i++){const px=r()*w,py=r()*h,rd=14+r()*34,dk=r()<.65;for(const ox of [-w,0,w])for(const oy of [-h,0,h]){const gr=g.createRadialGradient(px+ox,py+oy,0,px+ox,py+oy,rd);gr.addColorStop(0,dk?'rgba(90,84,70,.13)':'rgba(255,255,255,.35)');gr.addColorStop(1,dk?'rgba(90,84,70,0)':'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(px+ox-rd,py+oy-rd,rd*2,rd*2)}}for(let i=0;i<5200;i++){g.fillStyle=r()<.55?'rgba(70,66,58,.13)':'rgba(255,255,255,.3)';const sz=1+r()*1.2;g.fillRect(r()*w,r()*h,sz,sz)}});
 const pondT=ctex(256,256,(g,w,h)=>{let q=91;const r=()=>(q=(q*16807)%2147483647)/2147483647;g.fillStyle='#7a9690';g.fillRect(0,0,w,h);for(let i=0;i<220;i++){g.fillStyle=r()<.55?'rgba(214,230,236,.3)':'rgba(52,78,70,.2)';g.fillRect(r()*w,r()*h,6+r()*16,1.2)}});
-const ballast=ctex(128,128,(g,w,h)=>{g.fillStyle='#7a726a';g.fillRect(0,0,w,h);for(let i=0;i<2500;i++){g.fillStyle=`rgba(${R()*90|0},${R()*80|0},${R()*70|0},.35)`;g.fillRect(R()*w,R()*h,2,2)}for(let y=0;y<h;y+=10){g.fillStyle='#4a3a2e';g.fillRect(20,y,88,4)}g.fillStyle='#c8c8d0';g.fillRect(36,0,4,h);g.fillRect(88,0,4,h)});
+/* loose stones only: the sleepers and rails are laid along the real lines, so none are painted on the deck (painted ones ran across the real tracks) */
+const stones=(g,w,h)=>{g.fillStyle='#857d73';g.fillRect(0,0,w,h);for(let i=0;i<2500;i++){g.fillStyle=`rgba(${R()*90|0},${R()*80|0},${R()*70|0},.35)`;g.fillRect(R()*w,R()*h,2,2)}for(let i=0;i<500;i++){g.fillStyle='rgba(190,180,168,.35)';g.fillRect(R()*w,R()*h,2,2)}};
+const ballast=ctex(128,128,stones);
+/* one 2.6 m length of track bed: four timber sleepers across the stones, with rust stains under the rails */
+const sleepers=ctex(128,128,(g,w,h)=>{stones(g,w,h);for(let x=6;x<w;x+=32){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x-1,4,15,h-8);g.fillStyle='#8a7a66';g.fillRect(x,5,13,h-10);g.fillStyle='#6e5c4a';g.fillRect(x+7,5,6,h-10)}for(const v of [27,101]){g.fillStyle='rgba(110,60,30,.4)';g.fillRect(0,v-6,w,12)}});
 const arches=ctex(1024,256,(g,w,h)=>{bricks(g,w,h,'#7a3a2a','#9a8a78',.22,30);for(let i=0;i<4;i++){const x=i*256,ap=()=>{g.beginPath();g.moveTo(x+40,h);g.lineTo(x+40,110);g.arc(x+128,110,88,PI,0);g.lineTo(x+216,h);g.closePath()};
   g.strokeStyle='#b08a6a';g.lineWidth=8;ap();g.stroke();g.save();ap();g.clip();
   if(i==0){/* a painted shutter: sunrise mural, sign board and stacked produce crates along the foot (canvas about 32 px a metre) */g.fillStyle='#2f6f78';g.fillRect(x,0,256,h);
@@ -211,7 +215,7 @@ const AOT=ctex(4,64,(g,w,h)=>{const gr=g.createLinearGradient(0,h,0,0);gr.addCol
 const MAT={ao:new THREE.MeshBasicMaterial({map:AOT,transparent:true,depthWrite:false,side:THREE.DoubleSide,...PO(-6)}),rail:M2({map:railT,transparent:true,alphaTest:.5}),cyc:M2({color:0x56585e,...PO(-1.8)}),cycb:M2({color:0x7ea4c8,...PO(-1.8)})/* pale blue surfacing, as on the Tooley Street track */,cycp:M2({color:0x8c8a84,...PO(-1.8)}),buslane:M2({color:0xa8382e,...PO(-3)}),bike:M2({map:bikeT,transparent:true,alphaTest:.4,...PO(-5)}),bus:M2({map:busT,transparent:true,alphaTest:.4,...PO(-5)}),gdoorS:M2({vertexColors:true,map:groundTex('stock')}),gdoorR:M2({vertexColors:true,map:groundTex('red')}),wground:M2({map:groundTex('ware')}),cobble:M2({map:cobT,...PO(-2.2)}),shop0:M2({map:shopTexs[0],...PO(-1)}),shop1:M2({map:shopTexs[1],...PO(-1)}),shop2:M2({map:shopTexs[2],...PO(-1)}),gpaint:M2({vertexColors:true,map:groundTex('paint')}),roofF:M2({map:roofFlat}),roofS:M2({map:roofSlate}),road:M2({map:asphalt,...PO(-2)}),pave:M({map:paving}),plaza:M2({map:plazaT,...PO(-1)}),grass:M2({map:grass,...PO(-1)}),play:M2({color:0x3a7a6a,...PO(-7)}),lawn:M2({map:grass,color:0xe0ecd0,...PO(-.6)})/* estate lawns: lifted from 0x9cae88, then 0xb2c49c, so they read green, not olive-black, from the air and at golden hour */,
   path:M2({map:pathT,color:0xb8b2a2,...PO(-1.5)}),line:M2({map:dash,transparent:true,...PO(-4)}),yel:M2({color:0xe8c040,...PO(-4)}),red:M2({color:0xc82828,...PO(-4)}),kerb:M2({color:0xd4d0c6,...PO(-3)}),
   water:(()=>{const m=new THREE.MeshPhongMaterial({map:waterT,color:0xdde4e2,shininess:90,specular:0x8090a0,side:THREE.DoubleSide,...PO(-2.5)});m.userData.noTerrain=true;return m})(),quay:M2({color:0x8a8478,...PO(-3.5)}),pond:new THREE.MeshPhongMaterial({map:pondT,color:0xe6eef0,shininess:70,specular:0x8a9aa0,side:THREE.DoubleSide,...PO(-2.5)}),
-  ballast:M({map:ballast}),arch:M2({map:arches}),under:M2({color:0x8a8078,emissive:0x2e2a26,side:THREE.DoubleSide}),vc:M({vertexColors:true}),car:M({vertexColors:true,emissive:0x0c1119})/* moving vehicles: the same faint sky sheen as parked ones */,
+  ballast:M({map:ballast}),track:M({map:sleepers,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),arch:M2({map:arches}),under:M2({color:0x8a8078,emissive:0x2e2a26,side:THREE.DoubleSide}),vc:M({vertexColors:true}),car:M({vertexColors:true,emissive:0x0c1119})/* moving vehicles: the same faint sky sheen as parked ones */,
   lampOn:M({color:0x333333,emissive:0xffc070,emissiveIntensity:0}),hl:M({color:0xfff4c8,emissive:0xfff0c0,emissiveIntensity:.3}),tl:M({color:0xc01818,emissive:0xff2020,emissiveIntensity:.4})};
 
 /* lawns: broad soft patches of deeper and drier grass laid out in world space, so big greens are not one flat sheet (shader only: no geometry or textures) */
@@ -581,6 +585,7 @@ function build(WD){
       const d=cg.getImageData(0,0,W,H).data;let nb=0;for(let i=0;i<W*H;i++){if(UPm[i]){FB[i]=0;continue}if(d[i*4+3]>128&&!onRoadPx(i%W,(i/W)|0)){FB[i]=1;nb++}}window.R3DBG&&(R3DBG.viaCells=nb)}
     // ballast deck over the whole viaduct, brick parapets along its edges, green steel girders where it bridges a road
     VD.deck.forEach((d,i)=>{const P=pl2(d),Hs=(VD.deckHoles[i]||[]).map(pl2);flatH(bk('ballast',P[0][0],P[0][1]),P,Hs,VH,6,false);
+      {const all=P.concat(...Hs),V2=p=>new THREE.Vector2(p[0],p[1]);try{for(const t of THREE.ShapeUtils.triangulateShape(P.map(V2),Hs.map(h=>h.map(V2)))){const q=t.map(k=>all[k]),xs=q.map(p=>p[0]),zs=q.map(p=>p[1]);DECKT.push([...q.flatMap(p=>[p[0],p[1],TH(p[0],p[1])]),Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)])}}catch(e){}}
       for(const R of [P,...Hs])for(let k=0;k<R.length;k++){const [x0,z0]=R[k],[x1,z1]=R[(k+1)%R.length],L=hyp(x1-x0,z1-z0);if(L<.05)continue;const mx=(x0+x1)/2,mz=(z0+z1)/2,ry=Math.atan2(-(z1-z0),x1-x0),V=VV;
         if(inU(mx,mz)||onRoadPx(mx/K,mz/K)){addBox(V,L+.05,2.0,.5,mx,VH-.6,mz,'#2f4a3a',ry);addBox(V,L+.05,.12,.7,mx,VH+.42,mz,'#25392e',ry)}else{addBox(V,L+.05,1.0,.45,mx,VH+.5,mz,'#7a3e2e',ry);/* buddleia and ivy that seed themselves along the old brick parapets */for(let u=2;u<L-1;u+=7){const t=u/L,gx=x0+(x1-x0)*t,gz=z0+(z1-z0)*t,hh=Math.abs(Math.sin(gx*12.9898+gz*78.233)*43758.5453)%1;if(hh>.45)continue;const sz=.7+hh*1.6;addBox(V,sz,.45+hh*.9,.8,gx,VH+1+hh*.3,gz,['#4f6a34','#5e7a3c','#46602e','#6b7f44'][(hh*40|0)%4],ry+hh)}}}});
     // underside of the bridges: dark soffit with lights so driving through isn't pitch black
@@ -622,6 +627,9 @@ function build(WD){
      const sl=lu+(ru-lu)*(9/192),sr=lu+(ru-lu)*(183/192),y0=H*(211/256),y1=H*(243/256),cu=(i%COLS)/COLS,row=i/COLS|0;
      quad(bk('shopN',o.mx,o.mz),P(sl,y0,.07),P(sr,y0,.07),P(sr,y1,.07),P(sl,y1,.07),n,cu+.001,cu+1/COLS-.001,1-(row+1)*CH/H2+.0005,1-row*CH/H2-.0005)});
    window.R3DBG&&(R3DBG.shopFronts=todo.length,R3DBG.shopList=todo.map(o=>[o.sh[0],Math.round(o.mx/K),Math.round(o.mz/K),o.c.nx,o.c.nz]))}
+  // sleeper bed under every line: one continuous strip that follows the curve (corners shared, so no gaps or overlaps at bends)
+  WD.rail.forEach((f,li)=>{const P=onDeck(pl2(f)),H=P.map(p=>deckH(p[0],p[1])),y=7.03+(li%5)*.006/* lines that cross at points don't flicker */,lift=Q=>Q.map((q,i)=>[q[0],y+H[i]-TH(q[0],q[1]),q[1]]),A=lift(offsetLine(P,1.3)),B=lift(offsetLine(P,-1.3));let u=0;
+    for(let i=0;i<P.length-1;i++){const L=hyp(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);if(L<.01)continue;const u1=u+L/2.6;quad(bk('track',(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2),A[i],A[i+1],B[i+1],B[i],[0,1,0],u,u1,0,1);u=u1}});
   for(const k in buckets){const [m]=k.split('|');const mat=m[0]=='w'&&WM[m.slice(1)]?WM[m.slice(1)]:MAT[m];const flatm=['ao','cyc','cycb','cycp','buslane','bike','bus','cobble','grass','lawn','play','plaza','water','pond','quay','path','road','kerb','line','red','yel'].includes(m);let gb=buckets[k];if(flatm&&m!='water'){const n0=gb.p.length/3;gb=drape(gb,DTOL[m]||[.016,.05],m=='grass'||m=='lawn'?.09:0);const d=R3DBG.drape||(R3DBG.drape={});d[m]=(d[m]||[0,0]);d[m][0]+=n0;d[m][1]+=gb.p.length/3}if(!flatm&&mat&&mat.isMeshLambertMaterial){mat.defines=Object.assign(mat.defines||{},{FOOT:''})}const ms=mesh(gb,mat,!flatm);if(m=='ao'&&ms)ms.renderOrder=3;if(m=='path'||m=='cycp'||m=='cyc'||m=='cycb'){ms.renderOrder=m=='path'?1:2;mat.depthWrite=false}/* footpaths and cycle tracks overlap in nearly the same plane: draw them in a fixed order (path, then cycle track) instead of letting the depth buffer pick, which flickered on phones */if(m=='water'||m=='pond')(WATERM=WATERM||[]).push(ms)}
   // trees, instanced per area so off-screen groups are skipped
   {const kx=BELLK.x,ky=BELLK.y,trees=WD.trees.filter(t=>!FB[(t[1]|0)*W+(t[0]|0)]&&!onRoadPx(t[0],t[1])&&hyp(t[0]-kx,t[1]-ky)>9),groups={};for(const t of trees){const k=tile(t[0]*K,t[1]*K);(groups[k]=groups[k]||[]).push(t)}
@@ -707,10 +715,13 @@ function build(WD){
    LAMPS.forEach((l,i)=>{const a=l[2]??0;mm.compose(v.set(l[0]+Math.cos(a)*1.6,.09,l[1]+Math.sin(a)*1.6),q,one);pool.setMatrixAt(i,mm)});pool.computeBoundingSphere();pool.renderOrder=2;pool.visible=false;LAMP_POOL.userData.mesh=pool;scene.add(pool);window.R3DBG&&(R3DBG.lampPools=LAMPS.length,R3DBG.lamps=LAMPS)}
   // street furniture, merged by area
   const fb={},fv=(x,z)=>{const k=tile(x,z);return fb[k]||(fb[k]=VB())};
-  // track on top of the viaducts: two running rails and a third (conductor) rail per line, as on the lines out of London Bridge
-  {const VH=7;TRL=[];for(const f of WD.rail){const P=pl2(f);let cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));if(cum[cum.length-1]>450)TRL.push({P,cum,L:cum[cum.length-1]});
-    for(let i=0;i<P.length-1;i++){const [x0,z0]=P[i],[x1,z1]=P[i+1],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.1)continue;const nx=-dz/L,nz=dx/L,mx=(x0+x1)/2,mz=(z0+z1)/2,ry=Math.atan2(-dz,dx),V=fv(mx,mz);
-      addBox(V,L,.12,2.5,mx,VH+.06,mz,'#5a4a3e',ry);for(const o of[-.72,.72])addBox(V,L+.02,.16,.08,mx+nx*o,VH+.2,mz+nz*o,'#7a7470',ry);addBox(V,L,.1,.1,mx+nx*1.15,VH+.2,mz+nz*1.15,'#b8b4a8',ry)}}}
+  // rails on top of the viaducts: two running rails and a third (conductor) rail per line, as on the lines out of London Bridge; shared corners keep them unbroken round curves
+  {const VH=7,face=(V,a,b,c,d,n)=>{for(const v of [a,b,c,a,c,d]){V.p.v3(v);V.n.v3(n);V.c.p3(_c.r,_c.g,_c.b)}};
+    for(const f of WD.rail){const P=onDeck(pl2(f)),H=P.map(p=>deckH(p[0],p[1]));for(const [o,w,top,side] of [[-.72,.09,'#c4c8cc','#6a4030'],[.72,.09,'#c4c8cc','#6a4030'],[1.15,.11,'#8a6248','#4a3a30']]){const A=offsetLine(P,o+w/2),B=offsetLine(P,o-w/2),y0=VH+.04,y1=VH+.24;
+      for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dz=P[i+1][1]-P[i][1],L=hyp(dx,dz);if(L<.01)continue;const V=fv((P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2),nx=-dz/L,nz=dx/L,p=(Q,k,y)=>[Q[k][0],y+H[k]-TH(Q[k][0],Q[k][1]),Q[k][1]];
+        _c.set(top);face(V,p(A,i,y1),p(A,i+1,y1),p(B,i+1,y1),p(B,i,y1),[0,1,0]);
+        _c.set(side);face(V,p(A,i,y0),p(A,i+1,y0),p(A,i+1,y1),p(A,i,y1),[nx,0,nz]);face(V,p(B,i+1,y0),p(B,i,y0),p(B,i,y1),p(B,i+1,y1),[-nx,0,-nz])}}}
+    TRL=trainRoutes(WD.rail.map(pl2))}
   const ang=(x,y)=>{let best=0,bd=1e9;for(let a=0;a<8;a++){const dx=Math.cos(a*PI/8),dy=Math.sin(a*PI/8);let d=0;for(let s=-12;s<=12;s+=4){const t=tAt(x+dx*s,y+dy*s);if(t!=0&&t!=6)d++}if(d<bd){bd=d;best=a*PI/8}}return best};
   for(const [x,y] of D.furn.post||[]){const X=x*K,Z=y*K,V=fv(X,Z);addCyl(V,.28,1.3,X,0,Z,'#c81e24');addCyl(V,.31,.12,X,1.3,Z,'#b01a20');addCyl(V,.18,.1,X,1.42,Z,'#c81e24');addBox(V,.3,.06,.04,X,1.05,Z+.27,'#1a1a1a')}
   // OSM often puts bus stops and signals on the road centreline: move them to the nearest pavement and face them to the road
@@ -1477,7 +1488,21 @@ function critStep(p,dt){const pxm=p.x*K,pzm=p.y*K;if(!CRIT){CRIT=[];for(let i=0;
     else{if(a.t<=0){a.st=R()<.7?1:0;a.t=a.st?3+R()*5:2+R()*3;if(a.st)a.h+=(R()-.5)*1.6}let mv=0;
       if(a.st==1){const nx=a.x+Math.cos(a.h)*1.7*dt,nz=a.z+Math.sin(a.h)*1.7*dt;if(camFree(nx,nz)&&camFree(nx+Math.cos(a.h),nz+Math.sin(a.h))){a.x=nx;a.z=nz;mv=1}else{a.h+=1.5+R()}}
       m.position.set(a.x,0,a.z);m.rotation.y=-a.h;const sw=mv?Math.sin(tSec*9)*.5:0;m.userData.legs.forEach((l,i)=>l.rotation.z=(i==0||i==3?sw:-sw))}}}
+/* The deck is made of very large triangles, so the ground's lift (added per corner) runs flat across each one, while anything with closer corners follows every rise and fall:
+   the track sank out of sight under the deck in places. deckH is the lift the deck itself has at a point; the track and trains are set by it. */
+const DECKT=[];
+function deckH(x,z){for(const t of DECKT){if(x<t[9]||x>t[10]||z<t[11]||z>t[12])continue;const [ax,az,ha,bx,bz,hb,cx,cz,hc]=t,d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-6)continue;const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d;if(u>=-1e-4&&v>=-1e-4&&u+v<=1.0001)return ha*u+hb*v+hc*(1-u-v)}return TH(x,z)}
+/* a rail line with extra points wherever a straight run would leave the deck's surface */
+function onDeck(P){if(!P.length)return P;const out=[P[0]],cut=(a,b,d)=>{const ha=deckH(a[0],a[1]),hb=deckH(b[0],b[1]),L=hyp(b[0]-a[0],b[1]-a[1]);if(d<10&&L>3&&(L>60||[.25,.5,.75].some(f=>Math.abs(deckH(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f)-ha-(hb-ha)*f)>.04))){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];cut(a,m,d+1);cut(m,b,d+1)}else out.push(b)};for(let i=1;i<P.length;i++)cut(P[i-1],P[i],0);return out}
 let TRL=[],TRAINS=null;
+/* The map holds the railway as many short pieces. Join them end to end, always taking the straightest way on, so a train runs right along the line instead of turning back at the end of a piece. Each piece is used once, so no two routes share a track. */
+function trainRoutes(ways){const len=P=>P.reduce((a,p,i)=>i?a+hyp(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0),used=new Set(),out=[];
+  const dir=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const grow=C=>{for(;;){const tip=C[C.length-1],h=dir(C[C.length-2],tip);let best=null,bd=.35/* about 20 degrees */;
+    ways.forEach((W,i)=>{if(used.has(i)||W.length<2)return;for(const Q of [W,W.slice().reverse()])if(hyp(Q[0][0]-tip[0],Q[0][1]-tip[1])<1.2){const d=Math.abs(Math.atan2(Math.sin(dir(Q[0],Q[1])-h),Math.cos(dir(Q[0],Q[1])-h)));if(d<bd){bd=d;best=[i,Q]}}});
+    if(!best)return C;used.add(best[0]);C.push(...best[1].slice(1))}};
+  for(const i of ways.map((W,i)=>i).sort((a,b)=>len(ways[b])-len(ways[a]))){if(used.has(i)||ways[i].length<2)continue;used.add(i);const P=grow(grow(ways[i].slice()).reverse()),cum=[0];for(let k=1;k<P.length;k++)cum.push(cum[k-1]+hyp(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));if(cum[cum.length-1]>300)out.push({P,cum,L:cum[cum.length-1]})}
+  return out}
 function trainMesh(){const g=new THREE.Group();for(let k=0;k<6;k++){const V=VB();addBox(V,19.4,2.7,2.8,0,1.65,0,'#eef0f2');addBox(V,19.4,.85,2.84,0,2.05,0,'#22344f');addBox(V,19.4,.35,2.84,0,.55,0,'#2a5aa8');addBox(V,19.6,.3,2.5,0,3.05,0,'#8a8e94');
     for(let d=-6.5;d<=6.5;d+=13)for(const s of[-1,1])addBox(V,1.3,2.1,.05,d,1.35,s*1.43,'#f2c82a');if(k==0||k==5)addBox(V,.1,2.4,2.6,k==0?9.75:-9.75,1.5,0,'#f2c82a');
     for(const w of[-6.5,6.5])addBox(V,2.2,.5,2.3,w,.25,0,'#2a2a2e');const m=vmesh(V,false);g.add(m)}return g}
@@ -1540,11 +1565,13 @@ function biplaneStep(px,pz,dt){
   window.R3DBG&&(R3DBG.biplane=[x/K,z/K,y,hd])}
 function trainStep(p,dt){if(!TRL.length)return;const pxm=p.x*K,pzm=p.y*K;
   if(!TRAINS){TRAINS=[];for(let i=0;i<5;i++)TRAINS.push({});window.R3DBG&&(R3DBG.trains=TRAINS,R3DBG.trl=TRL)}
-  for(const t of TRAINS){if(!t.ln||t.far>6){const near=TRL.filter(l=>{for(let i=0;i<l.P.length;i+=3)if(hyp(l.P[i][0]-pxm,l.P[i][1]-pzm)<450)return true;return false});if(!near.length)continue;t.ln=near[R()*near.length|0];t.dir=R()<.5?1:-1;t.s=R()*t.ln.L;t.v=11+R()*6;t.far=0;t.wait=0}
-    const l=t.ln;if(t.wait>0)t.wait-=dt;else{t.s+=t.dir*t.v*dt;if(t.s>l.L||t.s<0){t.s=Math.max(0,Math.min(l.L,t.s));t.dir=-t.dir;t.wait=8+R()*20}}
+  /* a train is six 20 m coaches behind its leading end s, so it always lies between s-120 and s; at the end of the line it waits, then goes back the way it came without jumping. One train to a line. */
+  for(const t of TRAINS){if(!t.ln||t.far>6){const near=TRL.filter(l=>!TRAINS.some(o=>o!==t&&o.ln===l)&&l.P.some(q=>hyp(q[0]-pxm,q[1]-pzm)<450));if(!near.length){t.ln=null;continue}t.ln=near[R()*near.length|0];t.dir=R()<.5?1:-1;
+      /* start on the stretch of the line that is near you */let k=0,bd=1e9;t.ln.P.forEach((q,i)=>{const d=hyp(q[0]-pxm,q[1]-pzm);if(d<bd){bd=d;k=i}});t.s=Math.max(120,Math.min(t.ln.L,t.ln.cum[k]+(R()-.5)*500));t.v=11+R()*6;t.far=0;t.wait=0}
+    const l=t.ln;if(t.wait>0)t.wait-=dt;else{t.s+=t.dir*t.v*dt;if(t.s>l.L||t.s<120){t.s=Math.max(120,Math.min(l.L,t.s));t.dir=-t.dir;t.wait=8+R()*20}}
     const at=s=>{s=Math.max(0,Math.min(l.L-.01,s));let a=0,b=l.cum.length-1;while(b-a>1){const m=(a+b)>>1;if(l.cum[m]<=s)a=m;else b=m}const f=(s-l.cum[a])/Math.max(.01,l.cum[a+1]-l.cum[a]),P0=l.P[a],P1=l.P[a+1];return[P0[0]+(P1[0]-P0[0])*f,P0[1]+(P1[1]-P0[1])*f]};
     const g=ent(t,trainMesh);let any=false;
-    g.children.forEach((m,k)=>{const s0=t.s-t.dir*(k*20+10),A=at(s0-10),B=at(s0+10);m.position.set((A[0]+B[0])/2,7.12,(A[1]+B[1])/2);m.rotation.y=-Math.atan2(B[1]-A[1],B[0]-A[0]);if(hyp(m.position.x-pxm,m.position.z-pzm)<700)any=true});
+    g.children.forEach((m,k)=>{const s0=t.s-(k*20+10),A=at(s0-7),B=at(s0+7);/* the two bogies */const mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2;m.position.set(mx,7.26/* wheels on the rail tops */+deckH(mx,mz)-TH(mx,mz),mz);m.rotation.y=-Math.atan2(B[1]-A[1],B[0]-A[0]);if(hyp(m.position.x-pxm,m.position.z-pzm)<700)any=true});
     t.far=any?0:t.far+dt}}
 function paraStep(p,dt){ptT-=dt;if(ptT<=0){ptT=2;PTREE=WD.trees.filter(t=>hyp(t[0]-p.x,t[1]-p.y)<230)}if(PTREE.length<2)return;if(!PARA){PARA=[];for(let i=0;i<10;i++)PARA.push({})}
   const pick=()=>PTREE[R()*PTREE.length|0];

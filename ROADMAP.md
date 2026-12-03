@@ -345,3 +345,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Fence detail, tiered conifers (2026-12-03, play-test round 46)
 - Timber fences show boards and a rail, and garden and estate walls show brick courses, drawn in the shader (`fenceDetail` in r3d.js; no extra vertices or textures). Timber faces are marked by `normal.y = .03`.
 - Conifers are three tiers instead of one cone.
+
+## Railway tidy (2026-12-03, asked for by Greg)
+- Deck is loose stones only (the painted tracks that crossed the real ones are gone); sleepers and rails are continuous along each line and follow the deck height (`deckH`/`onDeck` in r3d.js).
+- Trains run routes joined from the short map pieces (`trainRoutes`), one train per route, and reverse at the end without jumping.
+- Not done: points/crossovers are not modelled, so two trains can pass through each other where routes cross.
