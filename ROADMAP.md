@@ -341,3 +341,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Four-blade main rotor (10.2 m) with white tips: blades droop at rest and cone up when spooled; a faint blur disc fades in as it spins up. Red anti-collision strobes (fin top and belly), red/green/white navigation lights. At night a searchlight beam reaches the ground when flying.
 - Handling (`heliFly` in main.js): the stick tilts the rotor disc with a short lag, so speed builds and bleeds off smoothly; nose dips to speed up and flares up to slow; turns at speed carve round with a lean (sideslip about 5%, was about 30%); yaw is quicker in the hover than at speed; live London wind (Open-Meteo) adds buffeting. Descent is cushioned in the last 7 m (ground effect). Rotor downwash blows dust out under it below about 14 m. Spool-up takes about 1.7 s.
 - Sound: a quiet turbine whine rising with the rotor (`SND.tw` in audio.js). Measured, not heard.
+
+## Fence detail, tiered conifers (2026-12-03, play-test round 46)
+- Timber fences show boards and a rail, and garden and estate walls show brick courses, drawn in the shader (`fenceDetail` in r3d.js; no extra vertices or textures). Timber faces are marked by `normal.y = .03`.
+- Conifers are three tiers instead of one cone.
