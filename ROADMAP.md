@@ -318,3 +318,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Jay the Fisher FC footballer (2026-12-03, asked for by Greg)
 - A `footballer` special outside The Old Justice (Farncombe Street): keepy-uppies, a chat, and a kind act. Wavy black and white shirt (`kitShirt` in r3d.js) from Greg's photo; the crest, adidas mark and sponsor are plain shapes, not copied.
 - Greg confirmed the pub is the one between Bevington Street and Farncombe Street: its painted front in `world3d.json` moved there from The Old Bank's spot on Southwark Park Road (which now gets its own named front).
+
+## River below street level (2026-12-03, asked for by Greg: "looks the same level as the road")
+- Thames and docks drawn at `RIVL` (-3.2 m) with an embankment wall, coping and railings (`riverBanks()` in r3d.js); houseboats, HMS Belfast and Tower Bridge brought down or given piers to match. Visual only; `?flat` keeps level water. The foreshore beaches are not modelled.
