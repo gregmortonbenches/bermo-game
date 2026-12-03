@@ -36,6 +36,8 @@ function sndInit(a){if(SND.ok)return;const B=sndBus(a),nb=a.createBuffer(1,a.sam
   e.o1.connect(e.f);e.o2.connect(e.f);e.f.connect(e.g);e.g.connect(B.sfx);e.o1.start();e.o2.start();SND.eng=e;
   /* helicopter rotor: low noise chopped by a slow oscillator whose rate follows the rotor */
   const r=vc('lowpass',380,.7,B.sfx),am=a.createGain();am.gain.value=.5;r.g.disconnect();r.g.connect(am);am.connect(B.sfx);r.am=am;r.lfo=lfo(8,.5,am.gain);SND.rot=r;
+  /* helicopter turbine: a quiet whine that rises as the rotor spools up */
+  {const o=a.createOscillator(),f2=a.createBiquadFilter(),g=a.createGain();o.type='triangle';o.frequency.value=600;f2.type='bandpass';f2.frequency.value=2200;f2.Q.value=1.5;g.gain.value=0;o.connect(f2);f2.connect(g);g.connect(B.sfx);o.start();SND.tw={o,f:f2,g}}
   SND.v={road:vc('lowpass',650,.5,B.sfx),skid:vc('bandpass',2300,4,B.sfx),tr:vc('lowpass',340,.6,B.amb),rain:vc('highpass',1100,.5,B.amb),wat:vc('lowpass',520,.6,B.amb),mur:vc('bandpass',700,.9,B.amb)};
   /* slow wobble goes through its own gain stage so it only shapes the sound and can never make it audible by itself */
   const wob=(v,hz,base,depth)=>{v.f.disconnect();const md=a.createGain();md.gain.value=base;v.f.connect(md);md.connect(v.g);lfo(hz,depth,md.gain)};wob(SND.v.wat,.35,.75,.25);wob(SND.v.mur,2.7,.65,.35);SND.ok=true}
@@ -85,7 +87,7 @@ function sndUpdate(f){try{const a=AC;if(!a)return;if(!SND.ok){sndInit(a);return}
     else{const P=ENGP[ty]||ENGP.hatch,g=Math.min(3,Math.floor(r*4)),fr2=r*4-g,hz=P[0]+g*6+P[1]*(.35*r+.65*fr2*(.5+.5*r));T(e.o1.frequency,hz);T(e.o2.frequency,hz*.5);T(e.f.frequency,200+r*380);eg=P[2]*(.5+.5*r)}}
   T(e.g.gain,eg,.06);
   const h=typeof heli!='undefined'&&heli,sp=h?h.spool||0:0;let rg=0;if(on&&h&&sp>.02){const d=c===h?0:hyp(h.x-p.x,h.y-p.y);rg=.07*sp*clamp(1-d/260,0,1)}
-  T(SND.rot.g.gain,rg,.1);T(SND.rot.lfo.frequency,4+9*sp);T(SND.rot.f.frequency,260+300*sp);
+  T(SND.rot.g.gain,rg,.1);T(SND.tw.g.gain,rg*.05*(.3+.7*sp),.15);T(SND.tw.o.frequency,700+2100*sp,.3);T(SND.rot.lfo.frequency,4+9*sp);T(SND.rot.f.frequency,260+300*sp);
   const hb=K.brake||btnB;T(SND.v.skid.g.gain,on&&road&&hb&&r>.35?.02*r:0,.05);T(SND.v.road.g.gain,on&&c&&ty!='heli'?(light?.005:.014)*r:0,.15);
   const z=SND.z,k=on?1:0;T(SND.v.tr.g.gain,(z.tr+(road?r*.006:0))*k,.4);T(SND.v.rain.g.gain,z.rain*k,.6);T(SND.v.wat.g.gain,z.wat*k,.5);T(SND.v.mur.g.gain,z.mur*k,.5);
   if(on&&!c){const run=K.run||btnB,st=run?15:23,n=Math.floor(pl.walk/st);if(n!==SND.foot){if(pl.walk>0&&!(pl.jz>0)&&(pl.z||0)<.01)sfxStep(run);SND.foot=n}}else SND.foot=Math.floor(pl.walk/23);

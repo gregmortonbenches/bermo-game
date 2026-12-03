@@ -8,24 +8,31 @@ function maintain(){const p=pos();cars=cars.filter(c=>c.own||c===pl.car||!(!c.ai
   if(cars.filter(c=>!c.ai&&!c.own&&!c.rental).length<4){const sp=spot(120,260);if(sp)cars.push(kerbSpot(sp))}
   if(cars.filter(c=>c.rental&&hyp(c.x-p.x,c.y-p.y)<300).length<6){const sp=spot(40,260);if(sp){const r=kerbSpot(sp,R()<.5?'ebike':'scooter');r.rental=1;r.col='#2bd17e';cars.push(r)}}}
 function heliFloor(c){let m=0;for(const [dx,dy] of [[0,0],[6,0],[-6,0],[0,6],[0,-6]])m=Math.max(m,R3.roofAt(c.x+dx,c.y+dy));return m/55}
-/* helicopter flight: the rotor spools up before it lifts, climb and descent ease in and out, it hovers with a gentle bob, touches down softly, keeps its momentum, eases into turns, dips its nose at speed and banks into turns */
-function heliStep(f){if(!heli)return;const h=heli,on=pl.car===h,fl=heliFloor(h);let a=h.alt||0;
-  h.spool=clamp((h.spool||0)+(on?.012:-.006)*f,0,1);
-  const u=on&&(K.hup||btnU),d=on&&(K.brake||btnB),lift=h.spool>.8;
-  let tv=u&&lift?.0075:d?-.008:(!on&&!h.landed?-.004:0);if(d&&a-fl<.06)tv=-.0028;/* soft touchdown */
+/* helicopter flight: the rotor spools up before it lifts, climb and descent ease in and out, it hovers with a gentle bob (more in a stiff breeze, from the live London wind), descent is cushioned close to the ground (ground effect), touches down softly; rotor downwash kicks up dust when low */
+function heliStep(f){if(!heli)return;const h=heli,on=pl.car===h,fl=heliFloor(h);let a=h.alt||0;h.floor=fl;
+  h.spool=clamp((h.spool||0)+(on?.01:-.005)*f,0,1);
+  const u=on&&(K.hup||btnU),d=on&&(K.brake||btnB),lift=h.spool>.85,agl=(a-fl)*55,wind=clamp(((typeof wxNow=='function'?wxNow().wind:0)||0)/40,0,1);
+  let tv=u&&lift?.0075:d?-.008:(!on&&!h.landed?-.004:0);if(d&&agl<7)tv*=clamp(agl/7,.4,1);if(d&&a-fl<.06)tv=-.0028;/* ground cushion, then a soft touchdown */
   h.vs=(h.vs||0)+(tv-(h.vs||0))*Math.min(1,.07*f);if(!on&&h.landed)h.vs=0;a+=h.vs*f;
-  if(!h.landed&&!u&&!d&&on){h.bob=(h.bob||0)+f*.05;a+=Math.sin(h.bob)*.00018*f}
+  if(!h.landed&&!u&&!d&&on){h.bob=(h.bob||0)+f*.05;a+=(Math.sin(h.bob)+Math.sin(h.bob*2.3)*.4*wind)*.00018*(1+wind)*f}
   h.alt=clamp(Math.max(a,fl),0,1.4);if(h.alt<=fl&&h.vs<0)h.vs=0;h.landed=h.alt-fl<.012;if(h.landed&&!on)h.alt=fl;
-  h.rot=(h.rot||0)+.6*h.spool*f}
-function heliFly(c,thr,steer,f){const T=TYPES.heli;c.vx=c.vx||0;c.vy=c.vy||0;c.yawv=c.yawv||0;
+  h.rot=(h.rot||0)+.6*h.spool*f;
+  /* downwash: dust (spray over the river) blown out in a ring under the rotor when it is within about 14 m of the ground */
+  if(h.spool>.6&&agl<14&&Math.random()<.6*f){const k=(1-agl/14)*h.spool,r=4+Math.random()*7+agl*.3,an=Math.random()*PI*2;if(Math.random()<k)fx(h.x+Math.cos(an)*r,h.y+Math.sin(an)*r,'dust',1,fl*55)}}
+/* forward flight: the stick tilts the rotor disc and the disc takes a moment to get there, so speed builds and bleeds off smoothly; the nose dips to speed up and flares up to slow down;
+   it slips sideways only briefly, so turns at speed carve round and lean in (coordinated turns); turning is quicker in the hover than at speed; a stiff breeze nudges it about */
+function heliFly(c,thr,steer,f){const T=TYPES.heli;c.vx=c.vx||0;c.vy=c.vy||0;c.yawv=c.yawv||0;c.cyc=c.cyc||0;
   if(c.landed){c.vx*=Math.pow(.8,f);c.vy*=Math.pow(.8,f);c.yawv=0;thr=0;steer=0}
-  c.yawv+=(steer*.042-c.yawv)*Math.min(1,.1*f);c.a+=c.yawv*f;
-  const acc=thr*.026*f;c.vx+=Math.cos(c.a)*acc;c.vy+=Math.sin(c.a)*acc;
-  const dr=Math.pow(.978,f);c.vx*=dr;c.vy*=dr;const sp=hyp(c.vx,c.vy);if(sp>T.max){c.vx*=T.max/sp;c.vy*=T.max/sp}
-  c.x=clamp(c.x+c.vx*f,10,W-10);c.y=clamp(c.y+c.vy*f,10,H-10);
-  const fwd=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);c.v=fwd;
-  c.tilt=(c.tilt||0)+(-clamp(fwd*.16+thr*.08,-.12,.3)-(c.tilt||0))*Math.min(1,.08*f);/* nose down when flying forward */
-  c.bank=(c.bank||0)+(clamp(c.yawv*5+(fwd>.2?steer*.08:0),-.35,.35)-(c.bank||0))*Math.min(1,.08*f)}
+  c.cyc+=(thr-c.cyc)*Math.min(1,.045*f);
+  const sp0=hyp(c.vx,c.vy),yr=.042*(1-.35*clamp(sp0/T.max,0,1));c.yawv+=(steer*yr-c.yawv)*Math.min(1,.08*f);c.a+=c.yawv*f;
+  {const r=c.yawv*f*(c.landed?0:.85),cr=Math.cos(r),sr=Math.sin(r),vx=c.vx;c.vx=vx*cr-c.vy*sr;c.vy=vx*sr+c.vy*cr}/* the rotor carries most of the momentum round with the nose */
+  const ca=Math.cos(c.a),sa=Math.sin(c.a);let fwd=c.vx*ca+c.vy*sa,lat=-c.vx*sa+c.vy*ca;
+  fwd+=c.cyc*.026*f;fwd*=Math.pow(.98,f);lat*=Math.pow(.93,f);
+  if(!c.landed){const w=clamp(((typeof wxNow=='function'?wxNow().wind:0)||0)/40,0,1);c.gt=(c.gt||0)+f/60;lat+=(Math.sin(c.gt*.7)+Math.sin(c.gt*1.9)*.5)*.0012*w*f}
+  c.vx=fwd*ca-lat*sa;c.vy=fwd*sa+lat*ca;const sp=hyp(c.vx,c.vy);if(sp>T.max){c.vx*=T.max/sp;c.vy*=T.max/sp}
+  c.x=clamp(c.x+c.vx*f,10,W-10);c.y=clamp(c.y+c.vy*f,10,H-10);c.v=fwd;
+  const tt=clamp(-(c.cyc*.2)-fwd*.06+(thr<=0&&fwd>.05?fwd*.16:0),-.32,.2);c.tilt=(c.tilt||0)+(tt-(c.tilt||0))*Math.min(1,.06*f);
+  c.bank=(c.bank||0)+(clamp(c.yawv*(1.5+Math.max(0,fwd)*6),-.4,.4)-(c.bank||0))*Math.min(1,.07*f)}
 let heli=null;
 function ensureHeli(){if(heli&&cars.includes(heli))return;const g=nearWalk(1010,1830);heli=mkParked('heli',g.x,g.y,-.4,'#16181c');heli.own=1;heli.alt=0;cars.push(heli)}
 function step(f,dt){heliStep(f);if(fr%40==0)updateRoute();if(pl.car){carStep(f);pl.jz=0;pl.jv=0}else if(pl.chute){chuteStep(f)}else{jumpStep(f);footStep(f)}pedFeel(f);

@@ -1401,7 +1401,18 @@ function vehGeo(type,col){const key=type+col;if(VCACHE.has(key))return VCACHE.ge
   if(type=='hatch'||type=='cab'){const l=type=='cab'?4.7:4.25,w=type=='cab'?1.9:1.82;len=l;modernCar(V,L,l,w,CARLIFT[col]||col,type=='cab'?'cab':(parseInt(col.slice(1,3),16)%3==0?'suv':'hatch'))}
   else if(type=='van'){len=5;addBox(V,3.6,1.9,2,-.7,1.32,0,col);addBox(V,1.4,1.2,2,1.8,.98,0,col);addBox(V,.9,.62,1.9,1.9,1.84,0,glass);addBox(V,.3,.6,1.92,2.35,1.55,0,glass);for(const [x,z] of [[1.6,.9],[1.6,-.9],[-1.6,.9],[-1.6,-.9]])wheel(x,z,.4);for(const z of [.7,-.7]){addBox(L,.05,.16,.32,2.51,.8,z,'#fff');addBox(L,.05,.2,.2,-2.51,1,z,'#f00')}}
   else if(type=='bus'){len=10.6;addBox(V,10.4,3.9,2.5,0,2.3,0,'#c8201c');for(const y of [1.75,3.45])addBox(V,9.8,.95,2.52,-.1,y,0,glass);addBox(V,.06,2.8,2.2,5.22,2.2,0,glass);addBox(V,1.6,.35,.04,4.4,3.95,1.26,'#111');for(const [x,z] of [[3.6,1.1],[3.6,-1.1],[-3.4,1.1],[-3.4,-1.1]])wheel(x,z,.5,.32);for(const z of [.9,-.9]){addBox(L,.05,.2,.3,5.21,.8,z,'#fff');addBox(L,.05,.3,.2,-5.21,1,z,'#f00')}}
-  else if(type=='heli'){len=10;addBox(V,3.4,1.8,1.9,0,1.5,0,col);addBox(V,1.3,1.2,1.7,2,1.3,0,glass);addBox(V,4.6,.42,.42,-3.8,1.8,0,col);addBox(V,.7,1.3,.1,-6,2.2,0,col);addBox(V,.3,.2,1.6,0,2.55,0,'#333');addBox(V,.3,1.2,.3,0,3,0,'#333');for(const s of [1,-1]){addBox(V,3.6,.1,.1,0,.1,s*1,'#2a2a30');addBox(V,.1,.5,.1,.8,.35,s*1,'#2a2a30');addBox(V,.1,.5,.1,-.8,.35,s*1,'#2a2a30')}addBox(L,.1,.2,.4,2.66,1,0,'#fff')}
+  else if(type=='heli'){len=10;const dk='#22252a',gr='#3a3e44';/* shaped like the twin-engined H135 the police fly over London: rounded cabin with a sloping glass nose, engine cowling, slim boom, endplate tailplane, shrouded tail fan, skids */
+    addFrustum(V,-1.9,1.7,1.7,.62,-2.0,1.8,1.9,1.35,col);addFrustum(V,-2.0,1.3,1.9,1.35,-1.7,.55,1.62,2.3,col);
+    addFrustum(V,1.7,2.75,1.55,.66,1.8,2.85,1.6,1.05,col);addFrustum(V,1.3,2.85,1.6,1.05,.55,1.8,1.4,2.3,glass);
+    for(const sd of [1,-1]){addBox(V,1.25,.42,.04,.62,1.92,sd*.875,glass);addBox(V,.85,.4,.04,-.75,1.92,sd*.875,glass);addBox(V,.06,.9,.05,-.1,1.75,sd*.9,dk);
+      addBox(V,.32,.22,.05,.15,2.6,sd*.56,dk);addBox(V,.36,.24,.3,-1.72,2.58,sd*.34,'#2a2a2a')}
+    addFrustum(V,-1.8,.4,1.3,2.3,-1.6,.1,1.05,2.8,col);addBox(V,.22,.62,.22,-.2,3.08,0,gr);addBox(V,.62,.16,.62,-.2,3.42,0,'#2a2c30');
+    addBox(V,1.2,.6,.6,-2.4,1.85,0,col);addBox(V,3.4,.42,.42,-4.2,1.8,0,col);
+    addBox(V,.7,.08,2.3,-5.0,1.85,0,col);for(const sd of [1,-1])addBox(V,.6,.6,.06,-5.05,1.95,sd*1.15,col);
+    addWheel(V,.62,.34,-6.15,2.1,0,col);addWheel(V,.5,.36,-6.15,2.1,0,dk);addBox(V,1.0,.5,.14,-6.3,2.75,0,col);addBox(V,.7,.5,.14,-6.5,3.2,0,col);addBox(V,.5,.3,.12,-6.1,1.42,0,col);
+    for(const sd of [1,-1]){addBox(V,3.6,.1,.1,0,.1,sd*1.05,dk);addBox(V,.45,.1,.1,1.98,.2,sd*1.05,dk);for(const x of [.8,-.8]){addBox(V,.1,.42,.1,x,.32,sd*1.0,dk);addBox(V,.1,.08,1.0,x,.5,sd*.55,dk)}}
+    addBox(V,.36,.36,.36,2.25,.45,0,gr);addBox(V,.04,.14,.14,2.44,.45,0,glass);addBox(V,.45,.25,.25,1.2,.48,-.78,'#d8dade');
+    addBox(L,.04,.18,.18,1.44,.48,-.78,'#fffbe6');addBox(L,.12,.12,.12,-5.05,2.28,1.18,'#20ff40');addBox(L,.12,.12,.12,-5.05,2.28,-1.18,'#ff2020');addBox(L,.08,.1,.1,-6.86,2.1,0,'#ffffff')}
   else{// two-wheelers
     const frame=col,w2=(x)=>addWheel(V,type=='scooter'?.2:.33,.08,x,type=='scooter'?.2:.33,0,tyre);len=type=='bike'?2.4:1.8;
     if(type=='scooter'){w2(.5);w2(-.5);addBox(V,1.1,.1,.2,0,.22,0,frame);addBox(V,.07,1.05,.07,.52,.72,0,frame);addBox(V,.07,.07,.55,.52,1.22,0,'#222')}
@@ -1413,14 +1424,25 @@ function lgeo(L){const g=new THREE.BufferGeometry();g.setAttribute('position',ne
 const LIGHTMAT=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.35,fog:true});
 const XMAT=new THREE.MeshBasicMaterial({vertexColors:true,fog:true});/* Christmas lights: dim by day, bright at night */
 function vehMesh(c){const vg=vehGeo(c.type,c.col||'#c0392b'),g=new THREE.Group(),m=new THREE.Mesh(vg.g,MAT.car);m.castShadow=true;m.receiveShadow=true;g.add(m);if(vg.l){const l=new THREE.Mesh(vg.l,LIGHTMAT);g.add(l)}
-  if(c.type=='heli'){const rot=new THREE.Group(),V=VB();addBox(V,11,.06,.32,0,0,0,'#222');addBox(V,.32,.06,11,0,0,0,'#222');rot.add(vmesh(V,false));rot.position.y=3.65;g.add(rot);g.userData.rot=rot;const tr=new THREE.Group(),T=VB();addBox(T,.08,1.5,.12,0,0,0,'#222');tr.add(vmesh(T,false));tr.position.set(-6,2.3,.12);g.add(tr);g.userData.tr=tr;
+  if(c.type=='heli'){/* four-blade main rotor (10.2 m across): blades droop at rest and cone up as it spools; a faint blur disc takes over as it spins up */
+    const rot=new THREE.Group(),BV=VB();addBox(BV,4.85,.05,.3,2.75,0,0,'#1c1e22');addBox(BV,.3,.055,.31,5.05,0,0,'#e8e4d8');const bm=vmesh(BV,false),blades=[];
+    for(let k=0;k<4;k++){const pv=new THREE.Group();pv.rotation.y=k*PI/2;const b=k?bm.clone():bm;pv.add(b);rot.add(pv);blades.push(b)}
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(5.3,40),new THREE.MeshBasicMaterial({color:0x1c1e22,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));disc.rotation.x=-PI/2;rot.add(disc);
+    rot.position.set(-.2,3.52,0);g.add(rot);g.userData.rot=rot;g.userData.blades=blades;g.userData.disc=disc;
+    /* tail fan inside its shroud */
+    const tr=new THREE.Group(),T=VB();addBox(T,.08,.9,.07,0,0,0,'#2a2c30');addBox(T,.9,.08,.07,0,0,0,'#2a2c30');tr.add(vmesh(T,false));tr.position.set(-6.15,2.1,0);g.add(tr);g.userData.tr=tr;
+    /* red anti-collision strobes, top of the fin and under the belly */
+    const sm=new THREE.MeshBasicMaterial({color:0xff2a1a}),st=[[-6.55,3.5,0],[-.4,.58,0]].map(p=>{const q=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.16),sm);q.position.set(...p);g.add(q);return q});g.userData.strobe=st;
+    /* searchlight beam for night flying, from the lamp under the nose, angled forward and down; stretched to reach the ground */
+    const cg=new THREE.ConeGeometry(2.6,24,18,1,true);cg.translate(0,-12,0);const beam=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:.07,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+    beam.position.set(1.44,.48,-.78);beam.rotation.z=.55;beam.visible=false;g.add(beam);g.userData.beam=beam;
     // police livery: yellow/blue Battenburg band, POLICE on both sides and the belly, blue lights
-    const P=VB();for(let k=0;k<6;k++)for(const sd of[1,-1])for(const r of[0,1])addBox(P,.56,.26,.02,-1.4+k*.56+.28,.78+r*.26,sd*.96,(k+r)%2?'#1f4aa8':'#f2d21b');
-    for(let k=0;k<7;k++)for(const sd of[1,-1])addBox(P,.6,.2,.02,-2.0-k*.6,1.8,sd*.22,k%2?'#1f4aa8':'#f2d21b');addBox(P,.5,.12,.5,.4,2.48,0,'#2a5ad8');addBox(P,.2,.1,.2,1.6,.62,0,'#f4f4f4');g.add(vmesh(P,false));
+    const P=VB();for(let k=0;k<5;k++)for(const sd of[1,-1])for(const r of[0,1])addBox(P,.56,.26,.02,-1.6+k*.56+.28,.78+r*.26,sd*(.885+r*.03),(k+r)%2?'#1f4aa8':'#f2d21b');
+    for(let k=0;k<7;k++)for(const sd of[1,-1])addBox(P,.6,.2,.02,-2.0-k*.6,1.8,sd*.22,k%2?'#1f4aa8':'#f2d21b');g.add(vmesh(P,false));
     const pm=new THREE.MeshBasicMaterial({map:signTex([['POLICE','800 78px Rubik, system-ui, sans-serif',66]],'#16181c','#ffffff',384,128),side:THREE.DoubleSide});
-    for(const sd of[1,-1]){const t=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.6),pm);t.position.set(.1,1.6,sd*.97);if(sd<0)t.rotation.y=Math.PI;g.add(t)}
-    {const t=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.7),pm);t.rotation.x=Math.PI/2;t.position.set(0,.58,0);g.add(t)}
-    const bl=new THREE.Mesh(new THREE.BoxGeometry(.18,.14,.18),BELMAT2);bl.position.set(-.6,2.6,0);g.add(bl)}
+    for(const sd of[1,-1]){const t=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.42),pm);t.position.set(-.1,1.48,sd*.95);if(sd<0)t.rotation.y=Math.PI;g.add(t)}
+    {const t=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.7),pm);t.rotation.x=Math.PI/2;t.position.set(0,.6,0);g.add(t)}
+    const bl=new THREE.Mesh(new THREE.BoxGeometry(.18,.14,.18),BELMAT2);bl.position.set(-1.25,2.87,0);g.add(bl)}
   if(c.ai&&(c.type=='ebike'||c.type=='courier'||c.type=='scooter')){const p=personMesh({col:['#2a6ad8','#e04848','#2fa86a','#2a2a34'][R()*4|0],trs:'#2a2e3a',skin:['#f0c8a0','#b07850','#7a4a2a'][R()*3|0],hat:'#e8e8e8',cap:0});animPerson(p,0,0,c.type!='scooter');p.position.y=c.type=='scooter'?.25:.15;if(c.type!='scooter'){p.position.x=-.15}g.add(p)}
   return g}
 // route number and destination blinds on a bus: front, both sides, and the number at the back
@@ -1672,7 +1694,9 @@ function render(f){const dt=f/60;tSec+=dt;seen=new Set();
   }
   // vehicles (also on the title screen, once seeded)
   for(const c of cars){if(hyp(c.x-p.x,c.y-p.y)>560)continue;const m=ent(c,()=>{const m=vehMesh(c);if(c.type!='heli'){const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3());m.add(blob(sz.z*1.15+.3,sz.x*1.1+.4))}return m});const y=c.type=='heli'?(c.alt||0)*55:0;m.position.set(c.x*K,y,c.y*K);m.rotation.y=-c.a;if(c.bn&&m.userData.bk!==c.bn+c.bd)busBlind(m,c);if(c.crashT!=null){const tt=fr-c.crashT;if(tt>=0&&tt<70){const w=(c.crashK||0)*Math.exp(-tt/14);m.rotation.z=Math.sin(tt*.7)*w*.12;m.rotation.x=Math.sin(tt*.9+1)*w*.07;m.position.y+=Math.abs(Math.sin(tt*.45))*w*.22}else{m.rotation.x=0;if(c.type!='heli')m.rotation.z=0;c.crashT=null}}
-    if(c.type=='heli'){m.userData.rot.rotation.y=(c.rot||0)*.25;m.userData.tr.rotation.z=(c.rot||0)*.5;m.rotation.order='YZX';m.rotation.z=c.tilt||0;m.rotation.x=c.bank||0}/* nose dips at speed, banks into turns */
+    if(c.type=='heli'){const u=m.userData,sp=c.spool||0;u.rot.rotation.y=(c.rot||0)*.7;u.tr.rotation.z=(c.rot||0)*1.0;for(const b of u.blades)b.rotation.z=-.05*(1-sp)+.04*sp*sp;u.disc.material.opacity=.2*sp*sp;
+      {const on=sp>.3&&(tSec*1.1%1)<.07;for(const q of u.strobe)q.visible=on}
+      {const air=!c.landed&&sp>.8&&NIGHT>.45;u.beam.visible=air;if(air){const agl=Math.max(1,((c.alt||0)-(c.floor||0))*55+.5),L=agl/Math.cos(.55)+1;u.beam.scale.set(.4+L/24*.6,L/24,.4+L/24*.6)}}m.rotation.order='YZX';m.rotation.z=c.tilt||0;m.rotation.x=c.bank||0}/* nose dips at speed, banks into turns */
     else if(c.roll||c.pit){m.rotation.order='YZX';m.rotation.z=c.pit||0;m.rotation.x=c.roll||0;if(c!==pl.car){c.roll*=.9;c.pit*=.9;if(Math.abs(c.roll)<.0005)c.roll=0;if(Math.abs(c.pit)<.0005)c.pit=0}}/* body leans out of turns, nose lifts and dips */
     if(c.rental&&c!==pl.car&&hyp(c.x-p.x,c.y-p.y)<40){const pm=ent(c.pinO||(c.pinO={}),()=>pinSprite('£','#2bd17e'));pm.position.set(c.x*K,1.9+Math.sin(tSec*3)*.08,c.y*K);pm.scale.set(.5,.5,1)}
     if(c.own&&c!==pl.car&&c.type!='heli'&&hyp(c.x-p.x,c.y-p.y)<160){const pm=ent(c.pinO||(c.pinO={}),()=>pinSprite('♥','#ff6fa5'));pm.position.set(c.x*K,2.2+Math.sin(tSec*3)*.08,c.y*K);pm.scale.set(.6,.6,1)}
