@@ -325,3 +325,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Estimated fences (2026-12-03, asked for by Greg instead of open fence data)
 - `estFences()` in r3d.js guesses boundaries from the map's lawns, small greens and houses: timber fences and dividers for back gardens, low railings elsewhere. Not surveyed, and no Street View was used. All jumpable, with gate gaps; people and errands are not spawned in back gardens. About 250k vertices.
 - This replaces the waiting item about OpenStreetMap barrier lines. Correct individual streets from Greg's screenshots.
+
+## Pitch turf, Thames colour (2026-12-03, play-test round 45)
+- The Harris Academy pitch had the lawn drawn over most of it at a distance (the grass layer's depth offset beat the turf). Turf and markings are now their own mesh with a stronger offset, in tiles of at most 3 m. New flat surfaces laid over a lawn need the same.
+- River and dock water recoloured from deep blue (read as black-navy) to a slate grey-green (`waterT` in r3d.js). Ponds unchanged.
