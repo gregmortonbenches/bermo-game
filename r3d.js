@@ -375,12 +375,26 @@ function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W
   const HOMES=mask(g=>{for(const b of WD.b){if(b[2]!='terrace'&&b[5]!='house'&&b[5]!='terrace')continue;line(g,b[0]);g.closePath();g.lineWidth=36;g.stroke();g.fill()}});
   const free=(x,y)=>{const X=x|0,Y=y|0;if(X<2||Y<2||X>=W-2||Y>=H-2)return false;const i=Y*W+X,t=tAt(x,y);return !KEEP[i]&&!FB[i]&&!onRoadPx(x,y)&&t!=2&&t!=3&&t!=4};
   const RAILT=MAT.rail.clone();RAILT.side=THREE.DoubleSide;const RG=GB(),TB={},FMAT=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});let nT=0,nR=0,cells=0;
-  /* one straight piece, a to b in map pixels, at most about 4 m long: a panel and a post only, to keep the vertex count down */
-  const piece=(ax,ay,bx,by,timber)=>{const x0=ax*K,z0=ay*K,x1=bx*K,z1=by*K,len=hyp(x1-x0,z1-z0);if(len<.3)return;const nx=-(z1-z0)/len,nz=(x1-x0)/len;
-    if(timber){const k=tile(x0,z0),V=TB[k]||(TB[k]=VB()),q=(a,b,e,f,col)=>{_c.set(col);for(const v of [a,b,e,a,e,f]){V.p.v3(v);V.n.v3([nx,0,nz]);V.c.p3(_c.r,_c.g,_c.b)}},ux=(x1-x0)/len*.07,uz=(z1-z0)/len*.07;
-      q([x0,.04,z0],[x1,.04,z1],[x1,1.2,z1],[x0,1.2,z0],['#8a6a48','#7a5c3e','#94744f'][((ax*7+ay*3)|0)%3]);q([x0-ux,0,z0-uz],[x0+ux,0,z0+uz],[x0+ux,1.32,z0+uz],[x0-ux,1.32,z0-uz],'#4e3a26');nT+=len}
+  /* Street View check (Greg, 2026-12-03, 18 spots): seen from the street, a back-garden boundary is almost always a tall brick wall (yellow stock, some red), not timber (Parker's Row, Macks Rd, Lime Close, Scott Lidgett Cres);
+     estate lawns along a street sit behind a low brick wall with a coping, sometimes with a low rail on top (George Row, Abbey St, West Lane, Lynton Rd); close-boarded timber about 1.8 m high is what stands between and behind gardens (Brunswick Ct);
+     low black railings stay for lawns and greens away from the street (Rowcross St). Tall walls and timber (FLOW 2) are cleared with the higher vault jump; low ones (FLOW 1) with the ordinary jump. */
+  const BRKC=[['#b39a6c','#a88f62','#bba377'],['#8e4a34','#9a5540','#844232']],COPE='#d2cbbb',roadAt=(x,y)=>{const t=tAt(x,y);return t==1||t==7};
+  const streetSide=(ax,ay,bx,by)=>{const L=hyp(bx-ax,by-ay)||1,ux=(by-ay)/L,uy=-(bx-ax)/L,mx=(ax+bx)/2,my=(ay+by)/2;for(let s=1;s<=9;s+=1.5)if(roadAt(mx+ux*s,my+uy*s)||roadAt(mx-ux*s,my-uy*s))return true;return false};
+  /* a slab of wall: both faces and the top, no ends or bottom, to keep the vertex count down */
+  const slab=(V,x0,z0,x1,z1,y0,y1,th,col,nx,nz)=>{_c.set(col);const hx=nx*th/2,hz=nz*th/2,put=(a,b,e,f,n)=>{for(const v of [a,b,e,a,e,f]){V.p.v3(v);V.n.v3(n);V.c.p3(_c.r,_c.g,_c.b)}};
+    put([x0+hx,y0,z0+hz],[x1+hx,y0,z1+hz],[x1+hx,y1,z1+hz],[x0+hx,y1,z0+hz],[nx,0,nz]);put([x1-hx,y0,z1-hz],[x0-hx,y0,z0-hz],[x0-hx,y1,z0-hz],[x1-hx,y1,z1-hz],[-nx,0,-nz]);put([x0+hx,y1,z0+hz],[x1+hx,y1,z1+hz],[x1-hx,y1,z1-hz],[x0-hx,y1,z0-hz],[0,1,0])};
+  let nW=0,nD=0;
+  /* one straight piece, a to b in map pixels, at most about 4 m long */
+  const piece=(ax,ay,bx,by,timber)=>{const x0=ax*K,z0=ay*K,x1=bx*K,z1=by*K,len=hyp(x1-x0,z1-z0);if(len<.3)return;const nx=-(z1-z0)/len,nz=(x1-x0)/len,street=streetSide(ax,ay,bx,by),k=tile(x0,z0),V=TB[k]||(TB[k]=VB());
+    const area=(((ax/40)|0)*73856093^((ay/40)|0)*19349663)>>>0,brk=BRKC[area%10<7?0:1][((ax*7+ay*3)|0)%3];let tall=false;
+    if(timber&&street){/* tall brick garden wall with a brick coping and a pier at the start of each piece */
+      slab(V,x0,z0,x1,z1,0,1.8,.3,brk,nx,nz);slab(V,x0,z0,x1,z1,1.8,1.88,.36,shadeHex(brk,-.12),nx,nz);addBox(V,.42,1.98,.42,x0,.99,z0,shadeHex(brk,-.06),Math.atan2(-(z1-z0),x1-x0));nT+=len;nW++;tall=true}
+    else if(timber){const q=(a,b,e,f,col)=>{_c.set(col);for(const v of [a,b,e,a,e,f]){V.p.v3(v);V.n.v3([nx,0,nz]);V.c.p3(_c.r,_c.g,_c.b)}},ux=(x1-x0)/len*.07,uz=(z1-z0)/len*.07;
+      q([x0,.04,z0],[x1,.04,z1],[x1,1.8,z1],[x0,1.8,z0],['#8a6a48','#7a5c3e','#94744f'][((ax*7+ay*3)|0)%3]);q([x0-ux,0,z0-uz],[x0+ux,0,z0+uz],[x0+ux,1.9,z0+uz],[x0-ux,1.9,z0-uz],'#4e3a26');nT+=len;tall=true}
+    else if(street){/* low estate wall with a coping; in some places a low rail on top */
+      slab(V,x0,z0,x1,z1,0,.72,.3,brk,nx,nz);slab(V,x0,z0,x1,z1,.72,.8,.38,COPE,nx,nz);if(area%3==0)quad(RG,[x0,.8,z0],[x1,.8,z1],[x1,1.15,z1],[x0,1.15,z0],[nx,0,nz],0,len/1.1,0,1);nR+=len;nD++}
     else{quad(RG,[x0,.05,z0],[x1,.05,z1],[x1,1.0,z1],[x0,1.0,z0],[nx,0,nz],0,len/1.1,0,1);nR+=len}
-    for(let k=0;k<=len;k+=.4){const X=((x0+(x1-x0)*k/len)/K)|0,Y=((z0+(z1-z0)*k/len)/K)|0;if(X>=0&&Y>=0&&X<W&&Y<H){const i=Y*W+X;if(!FB[i]){FLOW[i]=1;FB[i]=1;cells++}}}};
+    for(let k=0;k<=len;k+=.4){const X=((x0+(x1-x0)*k/len)/K)|0,Y=((z0+(z1-z0)*k/len)/K)|0;if(X>=0&&Y>=0&&X<W&&Y<H){const i=Y*W+X;if(!FB[i]){FLOW[i]=tall?2:1;FB[i]=1;cells++}}}};
   /* a polyline: checked every 2 px, built in short pieces, with a 2 m gate gap about every 17 m */
   let since=11;const run=(pts,kind)=>{for(let i=0;i+1<pts.length;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],L=hyp(bx-ax,by-ay);if(L<.5)continue;const dx=(bx-ax)/L,dy=(by-ay)/L;let s=null;
       const end=t=>{if(s!==null&&t-s>=2){const n=Math.ceil((t-s)/5.2);for(let k=0;k<n;k++){const u=s+(t-s)*k/n,v=s+(t-s)*(k+1)/n,tm=kind!=null?kind:!!HOMES[((ay+dy*u)|0)*W+((ax+dx*u)|0)];piece(ax+dx*u,ay+dy*u,ax+dx*v,ay+dy*v,tm)}}s=null};
@@ -404,7 +418,7 @@ function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W
   let nv=RG.p.length/3;for(const k in TB){nv+=TB[k].p.length/3;const m=new THREE.Mesh(vgeo(TB[k]),FMAT);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}
   /* back gardens (lawn by houses): the game does not drop people or errands in them */
   for(let j=0;j<ch;j++)for(let i=0;i<cw;i++)if(LW[j*cw+i]&&HOMES[Math.min(H-1,j*C+2)*W+Math.min(W-1,i*C+2)])LW[j*cw+i]=2;window.inBackGarden=(x,y)=>{const i=x/C|0,j=y/C|0;return i>=0&&j>=0&&i<cw&&j<ch&&LW[j*cw+i]===2};
-  mesh(RG,RAILT,false);R3DBG.estFence={verts:nv,timberM:Math.round(nT),railM:Math.round(nR),dividers:nd,cells}}
+  mesh(RG,RAILT,false);R3DBG.estFence={verts:nv,timberM:Math.round(nT),railM:Math.round(nR),dividers:nd,cells,brickWalls:nW,lowWalls:nD}}
 function build(WD){
   initWet();
   /* Harris Academy Bermondsey (Southwark Park Road): the school blocks are three to four storeys; one OSM block came through at 33 m and rendered as a glass tower */
