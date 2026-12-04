@@ -354,3 +354,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## No guessed fences in Southwark Park, park cycle track (2026-12-04, play-test round 47)
 - `estFences()` now skips greens of 100,000 m² or more (Southwark Park): loose railing pieces stood across the lawns and by the lake.
 - Cycle-track surfacing is picked stretch by stretch, so the track through Spa Gardens past Bell's is park tarmac, not dark road tarmac.
+
+## City haze, low-block front doors (2026-12-04, play-test round 48)
+- The Shard and City haze colour is now given in sRGB (it is mixed in after tone mapping, where fog goes). With the linear colour the towers hung in the sky as dark orange shapes at dusk and slate ones by day.
+- Single-storey blocks have a front door, canopy, lit fanlight and porch lamp (143 doors, `LOWD` in r3d.js), placed in the brick pier between windows on the wall nearest a road; front-garden walls leave their gate there.
