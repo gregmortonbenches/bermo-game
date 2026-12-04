@@ -277,6 +277,10 @@ function ribbon(G,pts,w,y,us,caps){let acc=0;for(let i=0;i<pts.length-1;i++){con
     const a=[x0+nx,y,z0+nz],b=[x1+nx,y,z1+nz],c=[x1-nx,y,z1-nz],d=[x0-nx,y,z0-nz];
     if(us)quad(G,a,b,c,d,[0,1,0],acc/us,(acc+L)/us,0,1);else{tri(G,a,b,c,[0,1,0],[a[0]/8,a[2]/8],[b[0]/8,b[2]/8],[c[0]/8,c[2]/8]);tri(G,a,c,d,[0,1,0],[a[0]/8,a[2]/8],[c[0]/8,c[2]/8],[d[0]/8,d[2]/8])}acc+=L}
   if(caps)for(const [x,z] of pts){const r=w/2;for(let k=0;k<10;k++){const a0=k/10*PI*2,a1=(k+1)/10*PI*2,p0=[x+Math.cos(a0)*r,y,z+Math.sin(a0)*r],p1=[x+Math.cos(a1)*r,y,z+Math.sin(a1)*r];tri(G,[x,y,z],p1,p0,[0,1,0],[x/8,z/8],[p1[0]/8,p1[2]/8],[p0[0]/8,p0[2]/8])}}}
+/* a painted line with mitred joints (ribbon() leaves a notch at every corner of a zigzag) */
+function zigLine(G,pts,w,y){const P=pts.filter((p,i)=>!i||hyp(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>.01),D=P.slice(1).map((p,i)=>{const L=hyp(p[0]-P[i][0],p[1]-P[i][1]);return[-(p[1]-P[i][1])/L,(p[0]-P[i][0])/L]}),
+  E=P.map((p,i)=>{const a=D[i-1]||D[i],b=D[i]||D[i-1],k=w/2/Math.max(.5,1+a[0]*b[0]+a[1]*b[1]),nx=(a[0]+b[0])*k,nz=(a[1]+b[1])*k;return[[p[0]+nx,y,p[1]+nz],[p[0]-nx,y,p[1]-nz]]});
+  for(let i=0;i<D.length;i++){const [a,d]=E[i],[b,c]=E[i+1],u=q=>[q[0]/8,q[2]/8];tri(G,a,b,c,[0,1,0],u(a),u(b),u(c));tri(G,a,c,d,[0,1,0],u(a),u(c),u(d))}}
 function offsetLine(pts,o){return pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=hyp(dx,dz)||1;return[p[0]-dz/L*o,p[1]+dx/L*o]})}
 // vertex-coloured boxes and prisms, for vehicles, people and street furniture
 const VB=()=>({p:new FA,n:new FA,c:new FA});
@@ -498,7 +502,7 @@ function build(WD){
     const S=[];let tot=0,s0=0,bd=1e9;for(let i=0;i<r.p.length-1;i++){const [x0,z0]=r.p[i],[x1,z1]=r.p[i+1],L=hyp(x1-x0,z1-z0);if(L<.01)continue;const dx=(x1-x0)/L,dz=(z1-z0)/L,t=cl((q.X-x0)*dx+(q.Z-z0)*dz,0,L),d=hyp(x0+dx*t-q.X,z0+dz*t-q.Z);if(d<bd){bd=d;s0=tot+t}S.push([tot,L,x0,z0,dx,dz]);tot+=L}if(!S.length)continue;
     const at=a=>{const u=s0+a;let g=S[0];for(const e of S)if(u>=e[0])g=e;const t=u-g[0];return[g[2]+g[4]*t,g[3]+g[5]*t,g[4],g[5]]};
     for(const s of [1,-1])for(const o of offs){const P=[];for(let a=2.2,k=0;a<=ZZ;a+=1,k++){const w=o+(k%2?.22:-.22)*(o?Math.sign(o):1),[x,z,dx,dz]=at(a*s);P.push([x-dz*w,z+dx*w])}for(const c of clipM(P,q.j)){let cur=[];for(const p of c){let best=1e9,cx=p[0],cz=p[1];for(let a=2.2;a<=ZZ;a+=1){const m=at(a*s),d=hyp(m[0]-p[0],m[1]-p[1]);if(d<best){best=d;cx=m[0];cz=m[1]}}
-          if(roadT((cx+(p[0]-cx)*.6)/K,(cz+(p[1]-cz)*.6)/K))cur.push(p);else{if(cur.length>1)ribbon(bk('kerb',q.X,q.Z),cur,.11,.062,0,false);cur=[]}}if(cur.length>1)ribbon(bk('kerb',q.X,q.Z),cur,.11,.062,0,false)}}}/* zigzags stop where they would run into a junction or off the end of the road; the road test samples a little inside the line, as the tile grid is too coarse to follow the kerb */
+          if(roadT((cx+(p[0]-cx)*.6)/K,(cz+(p[1]-cz)*.6)/K))cur.push(p);else{if(cur.length>1)zigLine(bk('kerb',q.X,q.Z),cur,.13,.062);cur=[]}}if(cur.length>1)zigLine(bk('kerb',q.X,q.Z),cur,.13,.062)}}}/* zigzags stop where they would run into a junction or off the end of the road; the road test samples a little inside the line, as the tile grid is too coarse to follow the kerb */
   R3DBG.zebras=ZEBS.length;
   const mark=(G,pts,ri,w,y,us,keep,drop)=>{for(const c0 of clipM(pts,ri)){if(!drop&&(keep||!ZEBS.length)){ribbon(G,c0,w,y,us,false);continue}let cur=[];for(const p of c0){if(!keep&&inZeb(p[0],p[1])||drop&&drop(p[0],p[1])){if(cur.length>1)ribbon(G,cur,w,y,us,false);cur=[]}else cur.push(p)}if(cur.length>1)ribbon(G,cur,w,y,us,false)}};
   /* where the two halves of a dual carriageway squeeze together or overlap (junction approaches), each half's central line used to be drawn, a fan of thick white strips: only the half listed first draws it */
@@ -799,7 +803,15 @@ function build(WD){
    const mm2=new THREE.Matrix4(),q2=new THREE.Quaternion(),ax=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1),v2=new THREE.Vector3(),c2=new THREE.Color();
    for(const k in PK){const L=PK[k],m=new THREE.InstancedMesh(cg,cmat,L.length);L.forEach(([x,z,a,col],i)=>{mm2.compose(v2.set(x,0,z),q2.setFromAxisAngle(ax,-a),one);m.setMatrixAt(i,mm2);m.setColorAt(i,c2.set(col));PKL.push({x:x/K,y:z/K,a,col,m,i,gone:false,n:PKL.length})});m.computeBoundingSphere();m.castShadow=true;m.receiveShadow=true;scene.add(m);np+=L.length}
    window.R3DBG&&(R3DBG.parked=np)}
-  for(const [x,y] of D.furn.dock||[]){const X=x*K,Z=y*K,V=fv(X,Z),a=ang(x,y);for(let i=0;i<5;i++){const o=(i-2)*.8,bx=X+Math.cos(-a)*o,bz=Z-Math.sin(-a)*o;addBox(V,.06,.9,1.7,bx,.6,bz,'#d8202a',-a);addBox(V,.1,.1,.4,bx,1.05,bz-.6,'#222',-a)}addBox(V,4.4,.12,.3,X,.06,Z,'#888',-a)}
+  /* Santander Cycles docking stations: red-mudguard bikes nose-in to their docking posts, with the terminal pillar at one end. A station whose bikes would stand in the carriageway (or a wall) steps sideways, up to 6 m. */
+  {const bad=(X,Z)=>{const t=tAt(X/K,Z/K);return t==1||t==7?1:t==2||t==3?2:0},wheel=(V,P,w)=>{_c.set('#17181a');for(let i=0;i<8;i++){const q=[[.33,i],[.33,i+1],[.23,i+1],[.23,i]].map(([r,k])=>P(0,.33+Math.sin(k*PI/4)*r,w+Math.cos(k*PI/4)*r)),n=P(1,0,0).map((v,k)=>v-P(0,0,0)[k]);for(const s of [1,-1])for(const k of s>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]){V.p.v3(q[k]);V.n.p3(n[0]*s,0,n[2]*s);V.c.p3(_c.r,_c.g,_c.b)}}};
+  for(const [x,y] of D.furn.dock||[]){let X=x*K,Z=y*K;const a=ang(x,y),ca=Math.cos(a),sa=Math.sin(a),clear=m=>{let n=0;for(const u of [-1.6,0,1.6,2.1])for(const w of [-.9,0,1])n+=bad(X+ca*u-sa*(w+m),Z+sa*u+ca*(w+m));return n};let best=0,bn=clear(0);for(let d=.4;d<=6&&bn;d+=.4)for(const m of [d,-d]){const n=clear(m);if(n<bn){bn=n;best=m}}X-=sa*best;Z+=ca*best;
+    const V=fv(X,Z),P=(u,h,w)=>[X+ca*u-sa*w,h,Z+sa*u+ca*w],box=(du,h,dw,u,y0,w,col)=>{const q=P(u,y0,w);addBox(V,du,h,dw,q[0],q[1],q[2],col,-a)};
+    for(let i=0;i<5;i++){const u=(i-2)*.8;wheel(V,(du,h,w)=>P(u+du,h,w),-.55);wheel(V,(du,h,w)=>P(u+du,h,w),.55);
+      box(.06,.09,.92,u,.43,-.05,'#5a6068');box(.06,.5,.07,u,.64,-.22,'#5a6068');box(.14,.07,.3,u,.92,-.25,'#16181a');box(.06,.66,.07,u,.7,.42,'#5a6068');box(.46,.05,.06,u,1.04,.4,'#16181a');
+      box(.16,.07,.6,u,.69,-.55,'#d8202a');box(.17,.24,.34,u,.52,-.6,'#d8202a');box(.12,.06,.46,u,.69,.55,'#d8202a');box(.28,.16,.2,u,.86,.6,'#2c2e33');
+      box(.14,.82,.14,u,.41,.96,'#3a3e44');box(.16,.07,.16,u,.86,.96,'#d8202a')}
+    box(4.1,.07,.24,0,.035,.96,'#6a6e74');box(.36,1.7,.2,2.1,.85,.7,'#33363c');box(.38,.36,.22,2.1,1.88,.7,'#d8202a');box(.28,.5,.23,2.1,1.2,.7,'#e8ecef')}}
   for(const [x,y] of D.furn.ev||[]){const X=x*K,Z=y*K,V=fv(X,Z);addBox(V,.4,1.4,.3,X,.7,Z,'#2a7ad8');addBox(V,.3,.3,.04,X,1.1,Z+.16,'#cfe8ff')}
   // front gardens: a low brick wall with black railings and a gate gap at each front door, hedges or a paved yard behind
   {const BRK={stock:'#b0925e',red:'#8e4632',paint:'#e6e0d2'},RG=GB();let ng=0;

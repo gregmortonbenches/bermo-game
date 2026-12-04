@@ -358,3 +358,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## City haze, low-block front doors (2026-12-04, play-test round 48)
 - The Shard and City haze colour is now given in sRGB (it is mixed in after tone mapping, where fog goes). With the linear colour the towers hung in the sky as dark orange shapes at dusk and slate ones by day.
 - Single-storey blocks have a front door, canopy, lit fanlight and porch lamp (143 doors, `LOWD` in r3d.js), placed in the brick pier between windows on the wall nearest a road; front-garden walls leave their gate there.
+
+## Hire-bike docks and zebra zigzags (2026-12-04, play-test round 49)
+- Santander docking stations were five solid red slabs each. They are now docked bikes with posts and a terminal, and step sideways (up to 6 m) off the carriageway where they can. Some (Bermondsey Station, Reardon Street among them) still stand partly in the road.
+- Zebra zigzags have mitred joints (`zigLine()` in r3d.js) and are a touch wider.
