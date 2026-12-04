@@ -2,7 +2,9 @@
    only the pieces near the camera are on the graphics card, and they are dropped again once you are well away.
    Visual only: nothing here is read by the game, collision uses its own grids. `?nostream` turns it off. */
 import * as THREE from 'three';
-const TILE=360,MINV=600,SPLITV=6000,SPLITW=600,IN=40,OUT=240,SMALL=49152;/* pieces under 48 KB are not worth squeezing */
+const MOB=typeof matchMedia=='function'&&matchMedia('(pointer:coarse)').matches;/* phones: keep fewer far pieces on the graphics card (iPhones close the tab near 1 GB) */
+const TILE=360,MINV=600,SPLITV=6000,SPLITW=600,IN=40,OUT=MOB?110:240,SMALL=49152;
+export const PRIME=MOB?480:650;/* pieces under 48 KB are not worth squeezing */
 const EMPTY=new THREE.BufferGeometry();EMPTY.setAttribute('position',new THREE.BufferAttribute(new Float32Array(0),3));
 const L=[],S={n:0,hot:0,busy:0,raw:0,z:0,off:/[?&]nostream/.test(location.search),err:null};
 const ZIP=typeof CompressionStream=='function'&&typeof DecompressionStream=='function';
@@ -59,9 +61,9 @@ function hide(P){P.parent.remove(P.mesh);P.mesh.geometry.dispose();P.mesh.geomet
 const dist=(P,x,z)=>Math.hypot(Math.max(0,P.w.min.x-x,x-P.w.max.x),Math.max(0,P.w.min.z-z,z-P.w.max.z));
 
 /* everything near the given spots, at once, for the first frame; the squeezing then carries on quietly */
-export function prime(spots,r){for(const P of L)if(!P.hot&&P.raw&&spots.some(([x,z])=>dist(P,x,z)<r))show(P,P.raw);if(ZIP)setTimeout(squeeze,1500)}
+export function prime(spots,r){for(const P of L)if(!P.hot&&P.raw&&spots.some(([x,z])=>dist(P,x,z)<r))show(P,P.raw);if(ZIP)setTimeout(squeeze,300)}
 /* several at a time (each one waits on the browser between frames), biggest first so the memory comes back soonest */
-async function squeeze(){const q=L.filter(P=>P.raw&&P.raw.byteLength>=SMALL).sort((a,b)=>a.raw.byteLength-b.raw.byteLength);
+async function squeeze(){const q=L.filter(P=>P.raw&&P.raw.byteLength>=SMALL).sort((a,b)=>(b.hot-a.hot)||(a.raw.byteLength-b.raw.byteLength));/* pop() takes off-screen pieces first, biggest first: their raw copies serve nothing until you get near them */
   const one=async()=>{while(q.length&&!S.err){const P=q.pop();if(!P.raw)continue;try{const z=await zip(P.raw,1);P.z=z;S.z+=z.byteLength;S.left-=P.raw.byteLength;P.raw=null}catch(e){S.err=String(e);return}
       await new Promise(r=>setTimeout(r,WK?0:12))}};
   await Promise.all([one(),one(),one(),one()]);S.done=true}

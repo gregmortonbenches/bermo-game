@@ -238,7 +238,8 @@ class FA{constructor(){this.a=new Float32Array(4096);this.length=0}push(...v){co
   p2(x,y){if(this.length+2>this.a.length)this.room(2);const a=this.a,l=this.length;a[l]=x;a[l+1]=y;this.length=l+2}
   p3(x,y,z){if(this.length+3>this.a.length)this.room(3);const a=this.a,l=this.length;a[l]=x;a[l+1]=y;a[l+2]=z;this.length=l+3}
   v3(v){this.p3(v[0],v[1],v[2])}
-  done(){return this.a.subarray(0,this.length)}}
+  /* hand over an exact-size array and let the doubled spare room go: a subarray kept the whole oversized buffer alive (up to twice the vertex data, hundreds of MB at load) */
+  done(){if(this.a.length-this.length>16384)this.a=this.a.slice(0,this.length);return this.a.length==this.length?this.a:this.a.subarray(0,this.length)}}
 const F32=x=>x&&x.done?x.done():x;
 const GB=()=>({p:new FA,n:new FA,u:new FA,c:new FA});let TINT=[1,1,1];
 function tri(G,a,b,c,n,ua,ub,uc){const P=G.p,N=G.n,U=G.u,C=G.c;P.v3(a);P.v3(b);P.v3(c);N.v3(n);N.v3(n);N.v3(n);U.p2(ua[0],ua[1]);U.p2(ub[0],ub[1]);U.p2(uc[0],uc[1]);C.v3(TINT);C.v3(TINT);C.v3(TINT)}
@@ -1815,5 +1816,5 @@ function platesUpdate(px,pz,dt){if(!PLK){try{platesInit();window.R3DBG&&(R3DBG.p
     const g=s.cv.getContext('2d'),w=256,h=48;g.fillStyle='#f4f1e8';g.fillRect(0,0,w,h);g.strokeStyle='#161616';g.lineWidth=3;g.strokeRect(2,2,w-4,h-4);g.fillStyle='#141414';g.textAlign='center';g.textBaseline='middle';let fs=30;g.font='700 '+fs+'px Rubik, system-ui, sans-serif';const t=q[2].toUpperCase();while(g.measureText(t).width>w-20&&fs>12){fs-=2;g.font='700 '+fs+'px Rubik, system-ui, sans-serif'}g.fillText(t,w/2,h/2+1);s.tx.needsUpdate=true}
   for(const s of PLP)if(s.key!==null&&!want.includes(s.key)){s.g.visible=false;s.key=null}}
 /* one frame with culling off so every mesh uploads to the GPU now and releases its CPU copy (three.js only uploads what is drawn) */
-function warm(spots=[]){TILES.split(scene);TILES.prime(spots.map(([x,y])=>[x*K,y*K]),650);const ms=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;ms.push(o)}});try{renderer.render(scene,camera)}catch(e){console.warn('warm',e)}finally{for(const o of ms)o.frustumCulled=true}}
+function warm(spots=[]){TILES.split(scene);TILES.prime(spots.map(([x,y])=>[x*K,y*K]),TILES.PRIME||650);const ms=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;ms.push(o)}});try{renderer.render(scene,camera)}catch(e){console.warn('warm',e)}finally{for(const o of ms)o.frustumCulled=true}}
 window.R3={benches:BENCHES,build,warm,quality,render,project,roofAt,fx:fxAdd,parked:()=>PKL,take:takeParked,info:()=>({...renderer.info.render,tiles:TILES.stats(),geo:renderer.info.memory.geometries,w:renderer.domElement.width,h:renderer.domElement.height})};
