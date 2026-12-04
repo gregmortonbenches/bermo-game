@@ -350,3 +350,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Deck is loose stones only (the painted tracks that crossed the real ones are gone); sleepers and rails are continuous along each line and follow the deck height (`deckH`/`onDeck` in r3d.js).
 - Trains run routes joined from the short map pieces (`trainRoutes`), one train per route, and reverse at the end without jumping.
 - Not done: points/crossovers are not modelled, so two trains can pass through each other where routes cross.
+
+## No guessed fences in Southwark Park, park cycle track (2026-12-04, play-test round 47)
+- `estFences()` now skips greens of 100,000 m² or more (Southwark Park): loose railing pieces stood across the lawns and by the lake.
+- Cycle-track surfacing is picked stretch by stretch, so the track through Spa Gardens past Bell's is park tarmac, not dark road tarmac.

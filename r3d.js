@@ -383,7 +383,9 @@ function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W
   /* ways stay open, and so does a ring round every named place and shop */
   const KEEP=mask(g=>{for(const r of WD.r){line(g,r[0]);g.lineWidth=r[1]+3;g.stroke()}for(const f of [...(WD.foot||[]),...(WD.cyc||[])]){line(g,f);g.lineWidth=4;g.stroke()}for(const p of [...D.pool,...D.shops]){g.beginPath();g.arc(p[2],p[3],9,0,7);g.fill()}});
   const HOMES=mask(g=>{for(const b of WD.b){if(b[2]!='terrace'&&b[5]!='house'&&b[5]!='terrace')continue;line(g,b[0]);g.closePath();g.lineWidth=36;g.stroke();g.fill()}});
-  const free=(x,y)=>{const X=x|0,Y=y|0;if(X<2||Y<2||X>=W-2||Y>=H-2)return false;const i=Y*W+X,t=tAt(x,y);return !KEEP[i]&&!FB[i]&&!onRoadPx(x,y)&&t!=2&&t!=3&&t!=4};
+  /* the big park (Southwark Park) is open ground with its own mapped railings: no guessed fences inside it */
+  const PARK=mask(g=>{for(const f of WD.green){let A=0;const n=f.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;A+=f[i*2]*f[j*2+1]-f[j*2]*f[i*2+1]}if(Math.abs(A/2*K*K)<1e5)continue;line(g,f);g.closePath();g.fill()}});
+  const free=(x,y)=>{const X=x|0,Y=y|0;if(X<2||Y<2||X>=W-2||Y>=H-2)return false;const i=Y*W+X,t=tAt(x,y);return !PARK[i]&&!KEEP[i]&&!FB[i]&&!onRoadPx(x,y)&&t!=2&&t!=3&&t!=4};
   const RAILT=MAT.rail.clone();RAILT.side=THREE.DoubleSide;const RG=GB(),TB={},FMAT=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});FMAT.onBeforeCompile=fenceDetail;let nT=0,nR=0,cells=0;
   /* Street View check (Greg, 2026-12-03, 18 spots): seen from the street, a back-garden boundary is almost always a tall brick wall (yellow stock, some red), not timber (Parker's Row, Macks Rd, Lime Close, Scott Lidgett Cres);
      estate lawns along a street sit behind a low brick wall with a coping, sometimes with a low rail on top (George Row, Abbey St, West Lane, Lynton Rd); close-boarded timber about 1.8 m high is what stands between and behind gardens (Brunswick Ct);
@@ -518,7 +520,9 @@ function build(WD){
   // shared paths through parks (Southwark Park etc.) are pale park tarmac, not dark road-style cycle track
   const GRP=(WD.green||[]).map(f=>{const P=pl2(f);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of P){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}return{P,x0,x1,z0,z1}}),inGreen=(x,z)=>GRP.some(g=>{if(x<g.x0||x>g.x1||z<g.z0||z>g.z1)return false;let c=false;const Q=g.P;for(let i=0,j=Q.length-1;i<Q.length;j=i++){const [xi,zi]=Q[i],[xj,zj]=Q[j];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c});
   const BLUEC=roads.filter(r=>r.nm=='Tooley Street'),nearBlue=(x,z)=>BLUEC.some(r=>{for(let i=1;i<r.p.length;i++){const [x0,z0]=r.p[i-1],[x1,z1]=r.p[i],dx=x1-x0,dz=z1-z0,t=cl(((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz||1),0,1);if(hyp(x-x0-dx*t,z-z0-dz*t)<r.w/2+7)return true}return false});
-  for(const f of WD.cyc||[]){const p=pl2(f),b=p[0],m=p[p.length>>1],pk=inGreen(m[0],m[1])||(p.length>1&&inGreen((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2));ribbon(bk(pk?'cycp':nearBlue(m[0],m[1])?'cycb':'cyc',b[0],b[1]),p,2.3,.036,0,true);along(p,30,8,(x,z,dx,dz)=>glyph(bk('bike',x,z),x,z,dx,dz,1.6,1.6,.04))}
+  /* park or street surfacing is picked stretch by stretch: a track that starts at a kerb and runs across a park (Spa Gardens, past Bell's) was dark road tarmac all the way */
+  for(const f of WD.cyc||[]){const p=pl2(f),b=p[0],m=p[p.length>>1],kind=i=>inGreen((p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2)?'cycp':nearBlue(m[0],m[1])?'cycb':'cyc';
+    for(let i=0,j;i<p.length-1;i=j){const k=kind(i);for(j=i+1;j<p.length-1&&kind(j)===k;j++);ribbon(bk(k,b[0],b[1]),p.slice(i,j+1),2.3,.036,0,true)}along(p,30,8,(x,z,dx,dz)=>glyph(bk('bike',x,z),x,z,dx,dz,1.6,1.6,.04))}
   for(const r of roads){if(!(r.cyc||r.pic||r.bus))continue;const b=r.p[0];for(const sd of [1,2]){const sg=sd==1?-1:1;
       if(r.bus&sd){const o=sg*(r.w/2-1.6);ribbon(bk('buslane',b[0],b[1]),offsetLine(r.p,o),3,.058,0,false);ribbon(bk('kerb',b[0],b[1]),offsetLine(r.p,sg*(r.w/2-3.15)),.25,.062,0,false);along(offsetLine(r.p,o),60,20,(x,z,dx,dz)=>glyph(bk('bus',x,z),x,z,-dx*sg,-dz*sg,3,-2.6,.064))}
       else if(r.cyc&sd){ribbon(bk('kerb',b[0],b[1]),offsetLine(r.p,sg*(r.w/2-1.6)),.15,.062,0,false);along(offsetLine(r.p,sg*(r.w/2-.8)),25,6,(x,z,dx,dz)=>glyph(bk('bike',x,z),x,z,dx,dz,1.4,1.4,.064))}
