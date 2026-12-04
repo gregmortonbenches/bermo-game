@@ -362,3 +362,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Hire-bike docks and zebra zigzags (2026-12-04, play-test round 49)
 - Santander docking stations were five solid red slabs each. They are now docked bikes with posts and a terminal, and step sideways (up to 6 m) off the carriageway where they can. Some (Bermondsey Station, Reardon Street among them) still stand partly in the road.
 - Zebra zigzags have mitred joints (`zigLine()` in r3d.js) and are a touch wider.
+
+## Scaffolding, arch brickwork, night lawns (2026-12-04, play-test round 50)
+- House scaffolding (`r3d.js`, bin-day block; `R3DBG.scaf`) is built in whole bays that stop at the ends of the wall and under the eaves, with decks, toe boards and guard rails. It used to run up to 2.4 m past the house and above low roofs.
+- Railway arch brickwork has 48 courses instead of 30 (about house-brick size).
+- Lawns are a little darker and less saturated after dark.
