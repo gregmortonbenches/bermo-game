@@ -74,6 +74,11 @@ function wallTex(kind,lit){if(kind=='ware')return wareTex(lit);return ctex(256,2
   if(kind=='jchurch'){bricks(g,w,h,'#b89a68','#d8ccb0',.16,40);g.fillStyle='#e0cf9a';g.fillRect(0,124,w,8);g.fillRect(0,0,w,6);
     for(const [y0,hh] of [[150,90],[20,92]]){g.fillStyle='#e0cf9a';g.beginPath();g.moveTo(86,y0+hh);g.lineTo(86,y0+42);g.arc(128,y0+42,42,PI,0);g.lineTo(170,y0+hh);g.fill();g.fillStyle=lit?'#ffd890':'#34404e';g.beginPath();g.moveTo(94,y0+hh-4);g.lineTo(94,y0+42);g.arc(128,y0+42,34,PI,0);g.lineTo(162,y0+hh-4);g.fill();
       g.fillStyle='#e8e4dc';for(let x=104;x<160;x+=12)g.fillRect(x,y0+12,1.5,hh-16);for(let y=y0+30;y<y0+hh;y+=14)g.fillRect(94,y,68,1.5)}}
+  if(kind=='stap'){g.scale(1,.5);bricks(g,w,h*2,'#b09260','#d2c6a8',.2,64);g.fillStyle='#8e4a34';g.fillRect(0,330,w,9)}
+  if(kind=='sta'){/* St Anne's: yellow stock brick, a stone-dressed lancet under a red brick arch, red bands (one tile = 4 m x 8 m) */g.scale(1,.5);bricks(g,w,h*2,'#b09260','#d2c6a8',.2,64);g.fillStyle='#8e4a34';g.fillRect(0,330,w,9);
+    const lan=(m,y0,y1,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(128-m,y1);g.lineTo(128-m,y0+m*1.6);g.quadraticCurveTo(128-m,y0+m*.4,128,y0);g.quadraticCurveTo(128+m,y0+m*.4,128+m,y0+m*1.6);g.lineTo(128+m,y1);g.fill()};
+    lan(52,96,420,'#8e4a34');lan(43,112,416,'#ded4bc');lan(31,136,404,lit?'#ffd890':'#2c3444');g.fillStyle='#ded4bc';g.fillRect(126,180,4,224);g.fillRect(97,290,62,4);g.fillRect(70,416,116,16)}
+  if(kind=='csb'){/* Thorburn Square, 1968: pale calcium silicate brick, bare concrete floor slabs, wide dark-framed windows */bricks(g,w,h,'#c9c2b4','#dedad0',.1,40);g.fillStyle='#a8a59e';g.fillRect(0,226,w,30);g.fillStyle='#8e8b84';g.fillRect(0,252,w,4);sash(g,34,70,188,110,'#4a443c',lit);g.fillStyle='#b4b1aa';g.fillRect(28,180,200,9)}
   if(kind=='lib'){bricks(g,w,h,'#a04a34','#cdb8a0',.16,26);g.fillStyle='#e6dcc4';g.fillRect(0,0,w,14);g.fillRect(0,236,w,20);g.fillRect(20,0,22,h);g.fillRect(214,0,22,h);
     g.fillStyle='#e6dcc4';g.beginPath();g.moveTo(70,206);g.lineTo(70,92);g.arc(128,92,58,PI,0);g.lineTo(186,206);g.fill();sash(g,80,96,96,104,'#f0ece2',lit);g.fillStyle='#e6dcc4';g.fillRect(120,30,16,22);g.fillRect(64,204,128,10)}
   if(kind=='ftm'){g.fillStyle='#fbb03a';g.fillRect(0,0,w,h);g.fillStyle='rgba(120,60,0,.08)';for(let i=0;i<40;i++)g.fillRect(Math.random()*w,Math.random()*h,30,2);g.fillStyle='#e8b040';g.fillRect(104,96,48,56);g.fillStyle=lit?'#ffd890':'#3a4450';g.fillRect(110,102,36,44)}
@@ -214,7 +219,7 @@ function litWindows(sh){terrPatch(sh);sh.vertexShader=sh.vertexShader.replace('#
     vec4 litC=texture2D(emissiveMap,vEmissiveMapUv);vec4 offC=texture2D(map,vMapUv);float win=smoothstep(.12,.35,length(litC.rgb-offC.rgb));
     float cell=floor(vMapUv.x+.001)*17.0+floor(vMapUv.y+.001)*131.0+floor(vWP.x*.013)*7.0+floor(vWP.z*.013)*3.0;float h=fract(sin(cell*12.9898)*43758.5453),h2=fract(sin(cell*78.233)*24634.6345);
     vec3 tint=h2<.25?vec3(.75,.85,1.0):h2<.35?vec3(1.0,.75,.55):vec3(1.0);totalEmissiveRadiance*=litC.rgb*win*step(h,.42)*tint*mix(vec3(1.0),diffuseColor.rgb*.8,gP);/* a plant in a lit window glows a dim leaf green, not a black spider shape */`)}
-const WK=['stock','red','ware','flats','flatsY','modern','church','lib','ftm','white','alaska','jchurch','paint','modr','clad'],WM={},WMEAN={};
+const WK=['stock','red','ware','flats','flatsY','modern','church','lib','ftm','white','alaska','jchurch','paint','modr','clad','sta','stap','csb'],WM={},WMEAN={};
 for(const k of WK){const tx=wallTex(k,false);{const c=tx.image,d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=64){r+=d[i];g+=d[i+1];b+=d[i+2];n++}WMEAN[k]=[r/n,g/n,b/n]}WM[k]=M({vertexColors:true,map:tx,emissiveMap:wallTex(k,true),emissive:0xffffff,emissiveIntensity:0,side:THREE.DoubleSide});WM[k].onBeforeCompile=litWindows}
 /* soft dark strip on the ground along the foot of every building: the light that a wall blocks near its base */
 const AOT=ctex(4,64,(g,w,h)=>{const gr=g.createLinearGradient(0,h,0,0);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.35,'rgba(0,0,0,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');g.clearRect(0,0,w,h);g.fillStyle=gr;g.fillRect(0,0,w,h)},false);AOT.wrapS=THREE.RepeatWrapping;
@@ -333,7 +338,7 @@ function houseboat(V,W,P,hs){const n=P.length,c=cen(P),at=k=>P.map(p=>[c[0]+(p[0
 function snap(x,y,max){const ok=(X,Y)=>{const t=tAt(X,Y);return(t==0||t==5||t==6)&&!FB[(Y|0)*W+(X|0)]};if(ok(x,y))return[x,y];for(let r=1;r<=max;r+=1)for(let k=0;k<16;k++){const a=k/16*PI*2,X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;if(ok(X,Y))return[X,Y]}return null}
 function toRoad(x,y){let best=null;for(let r=2;r<=16;r+=2){for(let k=0;k<16;k++){const a=k/16*PI*2,t=tAt(x+Math.cos(a)*r,y+Math.sin(a)*r);if(t==1||t==7){best=a;break}}if(best!==null)return best}return null}
 const BELMAT2=new THREE.MeshLambertMaterial({color:0x2a5ad8,emissive:0x3a7aff,emissiveIntensity:1});
-const BENCHES=[],BELISHA=[],BELMAT=new THREE.MeshLambertMaterial({color:0xffa020,emissive:0xff9010,emissiveIntensity:.8}),GARD=[],DECKS=[],BALC=[],TBT={},CHIM=[],HOIST=[],TIES=[],MODELLED=new Set(['HMS Belfast','City Hall','Southwark Park Bandstand']);
+const BENCHES=[],BELISHA=[],BELMAT=new THREE.MeshLambertMaterial({color:0xffa020,emissive:0xff9010,emissiveIntensity:.8}),GARD=[],DECKS=[],BALC=[],TBT={},CHIM=[],HOIST=[],TIES=[],MODELLED=new Set(['HMS Belfast','City Hall','Southwark Park Bandstand','St Annes Church','St Annes Church Hall']);
 function obb(P,minR=.8){let area=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];area+=a[0]*b[1]-b[0]*a[1]}area=Math.abs(area)/2;let best=null;
   for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dz=b[1]-a[1],L=hyp(dx,dz);if(L<1)continue;const ux=dx/L,uz=dz/L,vx=-uz,vz=ux;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
     for(const p of P){const u=p[0]*ux+p[1]*uz,v=p[0]*vx+p[1]*vz;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}const ar=(u1-u0)*(v1-v0);if(!best||ar<best.ar)best={ar,ux,uz,vx,vz,u0,u1,v0,v1}}
@@ -395,6 +400,50 @@ function fenceDetail(sh){terrPatch(sh);sh.vertexShader='varying vec3 vFP,vFN;\n'
     if(abs(vFN.y)<.5){vec2 t=normalize(vec2(-vFN.z,vFN.x));float u=dot(vFP.xz,t),y=vFP.y,fw=max(fwidth(u),fwidth(y)),k=1.0-smoothstep(.04,.12,fw);
       if(vFN.y>.012){float b=u/.17,id=floor(b),g=1.0-smoothstep(.06,.06+fw/.17,fract(b));diffuseColor.rgb*=1.0+k*((fract(sin(id*12.9898)*43758.5453)-.5)*.3-g*.4);diffuseColor.rgb*=1.0-.22*k*(1.0-step(.045,abs(y-1.5)))-.2*(1.0-smoothstep(0.0,.25,y));}
       else if(vColor.r>vColor.b*1.35){float c=y/.15,row=floor(c),b=u/.34+mod(row,2.0)*.5,m=max(1.0-step(.12,fract(c)),1.0-step(.05,fract(b)));float v=fract(sin(row*7.31+floor(b)*3.17)*4375.85);diffuseColor.rgb=mix(diffuseColor.rgb*(1.0+k*(v-.5)*.28),vec3(.46,.43,.37),m*k*.55);}}`)}
+/* a square of half-width r (map px) about the middle of Thorburn Square, turned with the estate */
+function inThorburn(x,y,r){const dx=x-1525,dy=y-2384;return Math.abs(dx*.986+dy*.168)<r&&Math.abs(dy*.986-dx*.168)<r}
+/* St Anne's Church (J. Porter, 1869-72) and its hall, standing in the middle of the 1968 square: yellow stock brick with red brick and stone dressings, slate roofs, and a stone tower with a small spire at the south-west corner.
+   Outline from the map; heights and window layout are estimates */
+function stAnnes(WD,bk){const ox=1528*K,oz=2381*K,ux=.986,uz=.168,ry=Math.atan2(-uz,ux),at=(a,b,y)=>[ox+ux*a-uz*b,y,oz+uz*a+ux*b],V=VB(),ST='#d8cfb6',ST2='#c4b99c',SL='#4a4e58',DK='#262a34',WOOD='#5a2e22';
+  const box=(a,b,y,w,h,d,col)=>{const p=at(a,b,y);addBox(V,w,h,d,p[0],y,p[2],col,ry)};
+  const dirn=(na,nb)=>[ux*na-uz*nb,0,uz*na+ux*nb];
+  /* a wall from (a0,b0) to (a1,b1) facing (na,nb), with a lancet every 4 m or so (or plain brick) */
+  const wall=(a0,b0,a1,b1,y0,y1,na,nb,plain)=>{const L=hyp(a1-a0,b1-b0),n=Math.max(1,Math.round(L/(plain?4:3.6)));quad(bk(plain?'wstap':'wsta',ox,oz),at(a0,b0,y0),at(a1,b1,y0),at(a1,b1,y1),at(a0,b0,y1),dirn(na,nb),0,plain?L/4:n,plain?y0/8:0,plain?y1/8:1)};
+  /* pitched slate roof over the rectangle, ridge running along a (or along b), with brick gable ends */
+  const gable=(a0,a1,b0,b1,ev,rg,alongA)=>{const R=bk('roofS',ox,oz),G=bk('wstap',ox,oz),P=alongA?(s,t,y)=>at(s,t,y):(s,t,y)=>at(t,s,y),[s0,s1,t0,t1]=alongA?[a0,a1,b0,b1]:[b0,b1,a0,a1],tm=(t0+t1)/2,hw=(t1-t0)/2,sl=hyp(hw,rg-ev)/4,L=(s1-s0)/4;
+    for(const [te,sg] of [[t0,-1],[t1,1]]){const o=te+sg*.35,nn=alongA?dirn(0,sg*.6):dirn(sg*.6,0),A=P(s0-.15,o,ev-.15),B=P(s1+.15,o,ev-.15),C=P(s1+.15,tm,rg),D=P(s0-.15,tm,rg),n=[nn[0],.8,nn[2]];tri(R,A,B,C,n,[0,0],[L,0],[L,sl]);tri(R,A,C,D,n,[0,0],[L,sl],[0,sl])}
+    for(const [se,sg] of [[s0,-1],[s1,1]])tri(G,P(se,t0,ev),P(se,t1,ev),P(se,tm,rg),alongA?dirn(sg,0):dirn(0,sg),[0,ev/8],[hw/2,ev/8],[hw/4,rg/8]);
+    const c=P((s0+s1)/2,tm,rg);addBox(V,alongA?s1-s0+.3:.28,.22,alongA?.28:s1-s0+.3,c[0],rg+.06,c[2],'#8e4a34',ry)};
+  /* nave, with the aisles added in the 1880s leaning against it */
+  wall(-11,-3.9,4.5,-3.9,0,8.6,0,-1);wall(-11,4.2,4.5,4.2,0,8.6,0,1);wall(-11,-3.9,-11,4.2,0,8.6,-1,0,1);wall(4.5,-3.9,4.5,4.2,0,8.6,1,0,1);gable(-11,4.5,-3.9,4.2,8.6,13.6,true);
+  const lean=(a0,a1,bOut,bIn,ev,top)=>{const sg=bOut<bIn?-1:1,R=bk('roofS',ox,oz),G=bk('wstap',ox,oz);wall(a0,bOut,a1,bOut,0,ev,0,sg);
+    for(const [a,na] of [[a0,-1],[a1,1]]){wall(a,bOut,a,bIn,0,ev,na,0,1);tri(G,at(a,bOut,ev),at(a,bIn,ev),at(a,bIn,top),dirn(na,0),[0,ev/8],[.8,ev/8],[.8,top/8])}
+    const A=at(a0,bOut+sg*.3,ev-.1),B=at(a1,bOut+sg*.3,ev-.1),C=at(a1,bIn,top),D=at(a0,bIn,top),n=[0,1,0],L=(a1-a0)/4;tri(R,A,B,C,n,[0,0],[L,0],[L,1]);tri(R,A,C,D,n,[0,0],[L,1],[0,1]);
+    for(let a=a0+.2;a<=a1;a+=(a1-a0-.4)/4){box(a,bOut+sg*.28,ev*.4,.5,ev*.8,.55,'#a88a5c');box(a,bOut+sg*.28,ev*.8+.12,.6,.24,.65,ST)}};
+  lean(-11,4.5,-6.9,-3.9,4.6,6.6);lean(-7,4.5,8.3,4.2,4.6,6.6);
+  /* chancel and vestry at the east end */
+  wall(4.5,-3.8,11.3,-3.8,0,7,0,-1);wall(4.5,3.4,11.3,3.4,0,7,0,1);wall(11.3,-3.8,11.3,3.4,0,7,1,0);gable(4.5,11.3,-3.8,3.4,7,11.4,true);
+  wall(4.5,6,8.4,6,0,3.6,0,1);wall(8.4,3.4,8.4,6,0,3.6,1,0,1);wall(4.5,4.2,4.5,6,0,3.6,-1,0,1);{const R=bk('roofS',ox,oz),A=at(4.5,6.2,3.55),B=at(8.6,6.2,3.55),C=at(8.6,3.4,4.6),D=at(4.5,3.4,4.6);tri(R,A,B,C,[0,1,0],[0,0],[1,0],[1,.7]);tri(R,A,C,D,[0,1,0],[0,0],[1,.7],[0,.7])}
+  /* west front: gabled porch, pointed doorway with a carved stone panel over it, and a round window in the gable */
+  wall(-14.4,-2.1,-11,-2.1,0,3.8,0,-1,1);wall(-14.4,2.1,-11,2.1,0,3.8,0,1,1);wall(-14.4,-2.1,-14.4,2.1,0,3.8,-1,0,1);gable(-14.4,-11,-2.1,2.1,3.8,6,true);
+  box(-14.46,0,1.45,.12,2.9,2.3,ST);box(-14.54,0,1.25,.08,2.5,1.7,WOOD);box(-14.59,0,1.25,.04,2.5,.08,'#3a1c14');box(-14.5,0,3.15,.12,.8,1.9,ST2);box(-14.52,0,3.65,.14,.2,2.3,ST);
+  {const disc=(r,off,col)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,24),M2({color:col})),p=at(-11.02-off,0,9.7);m.position.set(p[0],p[1],p[2]);m.rotation.y=ry-PI/2;scene.add(m)};disc(1.55,0,0xd8cfb6);disc(1.2,.04,0x2c3444);for(let k=0;k<4;k++){const an=k*PI/4;for(let t=-1.2;t<=1.2;t+=.2)box(-11.09,Math.cos(an)*t,9.7+Math.sin(an)*t-0,.05,.13,.13,ST)}}
+  box(-11,0,14.1,.2,1,.2,ST);box(-11,0,14.2,.2,.2,.7,ST);box(11.3,0,11.9,.2,1,.2,ST);box(11.3,0,12,.2,.2,.7,ST);
+  /* the tower: coursed stone, angle buttresses, belfry openings and a small stone spire */
+  {const ca=-9.9,cb=5.2,w=5.8,d=6.2,H=17;box(ca,cb,H/2,w,H,d,ST2);for(let y=1.1;y<H;y+=1.15)box(ca,cb,y,w+.04,.07,d+.04,'#a89e84');
+    for(const y of [.35,6.4,11.6,H])box(ca,cb,y,w+.4,.35,d+.4,ST);for(const sa of [-1,1])for(const sb of [-1,1]){box(ca+sa*w/2,cb+sb*d/2,5.8,.75,11.6,.75,ST2);box(ca+sa*w/2,cb+sb*d/2,H+.9,.55,1.8,.55,ST);const p=at(ca+sa*w/2,cb+sb*d/2,0);addPyr(V,.6,.6,1.1,p[0],H+1.8,p[2],ST,ry)}
+    const face=(na,nb,y,wd,ht,col,out)=>box(ca+na*(w/2+out),cb+nb*(d/2+out),y,na?.08:wd,ht,nb?.08:wd,col);
+    for(const [na,nb] of [[1,0],[-1,0],[0,1],[0,-1]]){const hw=(na?d:w)/2;face(na,nb,14.2,2.3,3.5,ST,.03);for(const s of [-.5,.5]){box(ca+na*(w/2+.09)+(nb?s:0),cb+nb*(d/2+.09)+(na?s:0),14,na?.05:.75,2.9,nb?.05:.75,DK);for(let y=12.9;y<15.4;y+=.45)box(ca+na*(w/2+.13)+(nb?s:0),cb+nb*(d/2+.13)+(na?s:0),y,na?.05:.75,.09,nb?.05:.75,'#6a665a')}if(na<0||nb>0){face(na,nb,8.9,1,2.6,ST,.03);face(na,nb,8.9,.6,2.2,DK,.08)}}
+    face(0,1,1.4,1.9,2.8,ST,.03);face(0,1,1.2,1.3,2.4,WOOD,.08);
+    const p=at(ca,cb,0);addPyr(V,w-.6,d-.6,11.5,p[0],H+.15,p[2],'#b8ae94',ry);box(ca,cb,H+12.2,.1,1.6,.1,'#3a3a40');box(ca,cb,H+12.5,.7,.1,.1,'#3a3a40')}
+  /* the church hall to the south-east: two brick wings under slate, with doors on the south and east */
+  wall(12.2,7.9,18.3,7.9,0,5.4,0,-1);wall(18.3,7.9,18.3,21.4,0,5.4,1,0);wall(12.2,21.4,18.3,21.4,0,5.4,0,1);wall(12.2,7.9,12.2,14.8,0,5.4,-1,0);gable(12.2,18.3,7.9,21.4,5.4,8.6,false);
+  wall(2.7,14.8,12.2,14.8,0,4.6,0,-1);wall(2.7,21.2,12.2,21.2,0,4.6,0,1);wall(2.7,14.8,2.7,21.2,0,4.6,-1,0);gable(2.7,12.2,14.8,21.2,4.6,7.4,true);
+  for(const [a,b,na] of [[7.4,21.25,0],[18.35,14.6,1]]){box(a,b,1.35,na?.14:2,2.7,na?2:.14,ST);box(a+na*.06,b+(na?0:.06),1.2,na?.08:1.4,2.4,na?1.4:.08,'#1f3a5a');box(a+na*.4,b+(na?0:.4),2.95,na?.9:2.2,.16,na?2.2:.9,SL)}
+  /* the 1968 blocks: front doors under concrete hoods on the walls that look into the square */
+  for(const B of WD.b){if(B[9]!=='csb')continue;const P=pl2(B[0]);for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<6)continue;let nx=dz/L,nz=-dx/L;const mx=(x0+x1)/2,mz=(z0+z1)/2;if(inPoly(mx+nx*.2,mz+nz*.2,P)){nx=-nx;nz=-nz}if(!inThorburn((mx+nx*2)/K,(mz+nz*2)/K,52))continue;
+      const r2=Math.atan2(-dz,dx),n=Math.floor(L/8);for(let k=0;k<n;k++){const t=(k+.5)/n,x=x0+dx*t,z=z0+dz*t;addBox(V,1.5,2.5,.1,x+nx*.05,1.25,z+nz*.05,'#8e8b84',r2);addBox(V,1.1,2.2,.1,x+nx*.09,1.1,z+nz*.09,['#1f3a5a','#7a2a28','#2a4a38','#2a2c30'][(k+i)&3],r2);addBox(V,1.9,.16,.9,x+nx*.45,2.65,z+nz*.45,'#a8a59e',r2)}}}
+  scene.add(vmesh(V))}
 function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W/C),ch=Math.ceil(H/C),LW=new Uint8Array(cw*ch);
   for(const [x,y,w,h] of WD.gard)for(let j=y/C|0;j<(y+h)/C&&j<ch;j++)for(let i=x/C|0;i<(x+w)/C&&i<cw;i++)LW[j*cw+i]=1;
   const lawn=(x,y)=>{const i=x/C|0,j=y/C|0;return i>=0&&j>=0&&i<cw&&j<ch&&LW[j*cw+i]===1};
@@ -405,7 +454,7 @@ function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W
   const HOMES=mask(g=>{for(const b of WD.b){if(b[2]!='terrace'&&b[5]!='house'&&b[5]!='terrace')continue;line(g,b[0]);g.closePath();g.lineWidth=36;g.stroke();g.fill()}});
   /* the big park (Southwark Park) is open ground with its own mapped railings: no guessed fences inside it */
   const PARK=mask(g=>{for(const f of WD.green){let A=0;const n=f.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;A+=f[i*2]*f[j*2+1]-f[j*2]*f[i*2+1]}if(Math.abs(A/2*K*K)<1e5)continue;line(g,f);g.closePath();g.fill()}});
-  const free=(x,y)=>{const X=x|0,Y=y|0;if(X<2||Y<2||X>=W-2||Y>=H-2)return false;const i=Y*W+X,t=tAt(x,y);return !PARK[i]&&!KEEP[i]&&!FB[i]&&!onRoadPx(x,y)&&t!=2&&t!=3&&t!=4};
+  const free=(x,y)=>{const X=x|0,Y=y|0;if(X<2||Y<2||X>=W-2||Y>=H-2)return false;const i=Y*W+X,t=tAt(x,y);return !PARK[i]&&!inThorburn(x,y,52)&&!KEEP[i]&&!FB[i]&&!onRoadPx(x,y)&&t!=2&&t!=3&&t!=4};
   const RAILT=MAT.rail.clone();RAILT.side=THREE.DoubleSide;const RG=GB(),TB={},FMAT=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});FMAT.onBeforeCompile=fenceDetail;let nT=0,nR=0,cells=0;
   /* Street View check (Greg, 2026-12-03, 18 spots): seen from the street, a back-garden boundary is almost always a tall brick wall (yellow stock, some red), not timber (Parker's Row, Macks Rd, Lime Close, Scott Lidgett Cres);
      estate lawns along a street sit behind a low brick wall with a coping, sometimes with a low rail on top (George Row, Abbey St, West Lane, Lynton Rd); close-boarded timber about 1.8 m high is what stands between and behind gardens (Brunswick Ct);
@@ -464,6 +513,8 @@ function build(WD){
   /* Harris Academy Bermondsey (Southwark Park Road): the school blocks are three to four storeys; one OSM block came through at 33 m and rendered as a glass tower */
   for(const b of WD.b){if(b[5]!=='school'||b[1]<=16)continue;const f=b[0];let x=0,y=0;for(let i=0;i<f.length;i+=2){x+=f[i];y+=f[i+1]}x/=f.length/2;y/=f.length/2;if(x>1230&&x<1420&&y>1960&&y<2070)b[1]=15.5}
   const onRoadPx=(x,y)=>{const t=tAt(x,y);return t==1||t==7};
+  /* Thorburn Square: the council's conservation area appraisal gives three storeys of brick and concrete round St Anne's (they came through as four floors of grey cladding) */
+  for(const b of WD.b){const f=b[0];if(b[5]==='apartments'&&b[9]==='clad'&&inThorburn(f[0],f[1],72)){b[1]=9.6;b[9]='csb';b[10]=null}}
   /* Tower Bridge: the map also holds the towers' upper parts and the vaults under the approaches as separate blocks, which were drawn as flats up to 64 m tall inside the towers and across the roadway. Any block standing over the bridge's own carriageway, other than the two towers, is emptied in place (the list keeps its order) */
   {const pts=[];for(const r of WD.r)if(r[3]=='Tower Bridge'){const p=r[0];for(let i=0;i+3<p.length;i+=2){const n=Math.ceil(hyp(p[i+2]-p[i],p[i+3]-p[i+1])/2)||1;for(let k=0;k<=n;k++)pts.push([p[i]+(p[i+2]-p[i])*k/n,p[i+1]+(p[i+3]-p[i+1])*k/n])}}
    for(const b of WD.b){if(/^Tower Bridge (North|South) Tower$/.test(b[4]||''))continue;const f=b[0],Q=[];for(let i=0;i<f.length;i+=2)Q.push([f[i],f[i+1]]);if(pts.some(([x,y])=>inPoly(x,y,Q))){b[0]=[];R3DBG.tbCut=(R3DBG.tbCut||0)+1}}}
@@ -602,6 +653,7 @@ function build(WD){
     if(wk=='ware'&&longest&&longest.L>9&&h>9){const u=6.2,x=longest.x0+longest.dx*u,z=longest.z0+longest.dz*u;HOIST.push([x,h-.9,z,longest.nx,longest.nz])}
     if(wk=='ware'&&longest&&longest.L>6&&h>6)TIES.push([longest.x0,longest.z0,longest.dx,longest.dz,longest.L,longest.nx,longest.nz,h])}
   TINT=[1,1,1];
+  stAnnes(WD,bk);
   if(BOATV.p.length){const low=TERR.has,bm=vmesh(BOATV,false);if(low){bm.material=RMAT;bm.position.y=RIVL}scene.add(bm);if(BOATW.p.length){const wm=new THREE.Mesh(vgeo(BOATW),low?RWMAT:XMAT);if(low)wm.position.y=RIVL;scene.add(wm)}R3DBG.boats=BOATV.p.length/3}
   // railway viaducts, open where roads pass under
   // the railway viaduct as one continuous structure (union of all track corridors and arch blocks), with real underpasses where roads go through
