@@ -367,3 +367,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - House scaffolding (`r3d.js`, bin-day block; `R3DBG.scaf`) is built in whole bays that stop at the ends of the wall and under the eaves, with decks, toe boards and guard rails. It used to run up to 2.4 m past the house and above low roofs.
 - Railway arch brickwork has 48 courses instead of 30 (about house-brick size).
 - Lawns are a little darker and less saturated after dark.
+
+## Play-test round 2026-12-05 (shopfronts, Maltby, lake)
+- Shopfronts now try walls with 2.4 m of open space in front first (24 of 440 moved a few metres; none lost). One Maltby arch bay is repainted as a lit wine bar; 16 benches round the Southwark Park lake (also usable by people sitting down).

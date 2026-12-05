@@ -172,7 +172,12 @@ const arches=ctex(1024,256,(g,w,h)=>{bricks(g,w,h,'#7a3a2a','#9a8a78',.22,30);
     [[48,230,'#d84a2a'],[84,230,'#e8a030'],[66,206,'#7ab040'],[150,230,'#e8c040'],[186,230,'#8a3a6a'],[186,206,'#d84a2a']].forEach(([cx,cy,c])=>{g.fillStyle='#b8905c';g.fillRect(x+cx-4,cy,34,26);g.fillStyle='#7a5a36';g.fillRect(x+cx-4,cy+10,34,2);g.fillRect(x+cx-4,cy+19,34,2);g.fillStyle=c;for(let k=0;k<4;k++){g.beginPath();g.arc(x+cx+k*9,cy+1,5,0,7);g.fill()}})}
   if(i==1){g.fillStyle='#1a2430';g.fillRect(x,0,256,h);g.fillStyle='#e8b060';g.globalAlpha=.55;g.fillRect(x+50,120,156,136);g.globalAlpha=1;g.fillStyle='#2a2a30';for(let k=0;k<4;k++)g.fillRect(x+40+k*48,20,6,h);g.fillRect(x,110,256,6);g.fillStyle='#1f5a3a';g.fillRect(x+60,70,136,28)}
   if(i==2){g.fillStyle='#24503a';g.fillRect(x,0,256,h);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+126,0,4,h);for(let y=40;y<h;y+=24)g.fillRect(x,y,256,2);g.fillStyle='#d8c070';g.fillRect(x+136,170,6,10)}
-  if(i==3){g.fillStyle='#2a1a14';g.fillRect(x,0,256,h);g.fillStyle='#f0a050';g.globalAlpha=.5;g.fillRect(x+40,100,176,156);g.globalAlpha=1;for(let k=0;k<9;k++){g.fillStyle='#ffe0a0';g.beginPath();g.arc(x+56+k*18,70+Math.sin(k)*8,4,0,7);g.fill()}g.fillStyle='#5a3a24';g.fillRect(x+60,200,136,12);g.fillRect(x+70,212,8,44);g.fillRect(x+178,212,8,44)}
+  if(i==3){/* a lit wine bar behind a timber and glass front */const gr=g.createLinearGradient(0,22,0,h);gr.addColorStop(0,'#5a3220');gr.addColorStop(.45,'#bc7a3e');gr.addColorStop(1,'#8a5430');g.fillStyle=gr;g.fillRect(x,0,256,h);
+    for(const y of [142,170]){g.fillStyle='#4a2a18';g.fillRect(x+44,y,168,4);for(let k=0;k<27;k++){g.fillStyle=['#2f5a3a','#7a2a30','#e8d8a8','#2a3a5a'][(k*7+y)%4];g.fillRect(x+48+k*6,y-9-(k%3),3,9+(k%3))}}
+    g.fillStyle='#7a4a28';g.fillRect(x+40,198,176,58);g.fillStyle='#e8c890';g.fillRect(x+40,196,176,5);for(let k=1;k<12;k++){g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+40+k*15,202,2,54)}
+    g.fillStyle='#1e3a30';for(const u of [40,84,168,212])g.fillRect(x+u,100,5,h);g.fillRect(x+40,104,176,8);for(let k=1;k<6;k++){const an=PI+k*PI/6;g.save();g.translate(x+128,110);g.rotate(an);g.fillRect(0,-2,90,4);g.restore()}
+    g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.moveTo(x+94,112);g.lineTo(x+122,112);g.lineTo(x+94,170);g.fill();
+    for(let k=0;k<9;k++){g.fillStyle='#ffe0a0';g.beginPath();g.arc(x+56+k*18,122+Math.sin(k)*4,3.5,0,7);g.fill()}g.fillStyle='#f0e2b8';g.fillRect(x+96,80,64,20);g.fillStyle='#1e3a30';g.font='900 14px Georgia, serif';g.textAlign='center';g.textBaseline='middle';g.fillText('WINE BAR',x+128,91)}
   g.restore()}});
 const bikeT=ctex(128,128,(g)=>{g.clearRect(0,0,128,128);g.strokeStyle='#f4f2ea';g.lineWidth=7;g.beginPath();g.arc(34,84,22,0,7);g.stroke();g.beginPath();g.arc(94,84,22,0,7);g.stroke();g.beginPath();g.moveTo(34,84);g.lineTo(58,50);g.lineTo(86,50);g.lineTo(94,84);g.moveTo(58,50);g.lineTo(66,84);g.lineTo(86,50);g.moveTo(52,40);g.lineTo(66,40);g.moveTo(86,50);g.lineTo(82,36);g.lineTo(92,34);g.stroke()},false);
 const busT=ctex(256,64,(g)=>{g.clearRect(0,0,256,64);g.fillStyle='#f4f2ea';g.font='900 46px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('BUS LANE',128,34)},false);
@@ -271,6 +276,15 @@ function lakeLife(){const f=WD.water.find(f=>inPoly(D.lake[0],D.lake[1],pl2(f).m
     for(let i=0;i<11;i++){const j=(i+1)%11;T(A[i],B[i],B[j],'#6e5e42');T(A[i],B[j],A[j],'#6e5e42');T(B[i],C[i],C[j],'#5d7e42');T(B[i],C[j],B[j],'#5d7e42');T(C[i],top,C[j],'#6a8e4c')/* wound to face up */}
     for(let k=0;k<3;k++){const q=A[(k*4+((H(t[1],k)*3)|0))%11];reeds(q[0],q[2],t[0]+k)}ISL.push([t[0],t[1],R0*1.25/K])}
   let n=0;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);for(let u=2;u<L-1;u+=5){if(H(i,u)>.42)continue;let nx=-dz/L,nz=dx/L;const mx=x0+dx*u/L,mz=z0+dz*u/L;if(!inPoly(mx+nx*1.3,mz+nz*1.3,P)){nx=-nx;nz=-nz}const x=mx+nx*1.2,z=mz+nz*1.2;if(!inPoly(x,z,P))continue;reeds(x,z,i*31+u);if(H(u,i)<.5)reeds(x+dx/L*1.1,z+dz/L*1.1,i*17+u);n++}}
+  /* benches round the bank, facing the water: only on open grass clear of paths, trees and buildings; people can sit on them like any other bench */
+  {const segD2=(x,z,f)=>{let d=1e9;for(let i=0;i+3<f.length;i+=2){const ax=f[i]*K,az=f[i+1]*K,ex=f[i+2]*K-ax,ez=f[i+3]*K-az,t=cl(((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez||1),0,1);d=Math.min(d,hyp(x-ax-ex*t,z-az-ez*t))}return d},ways=[...WD.foot||[],...WD.cyc||[]],got=[];
+   const open=(x,z)=>{const t=tAt(x/K,z/K);return (t==0||t==5||t==6)&&!inPoly(x,z,P)&&!ways.some(f=>segD2(x,z,f)<1.8)&&!WD.trees.some(q=>hyp(q[0]*K-x,q[1]*K-z)<2.2)&&!BENCHES.some(q=>hyp(q.x*K-x,q.y*K-z)<9)};
+   let acc=0,nxt=6;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.1)continue;let nx=-dz/L,nz=dx/L;if(inPoly((x0+x1)/2+nx*.5,(z0+z1)/2+nz*.5,P)){nx=-nx;nz=-nz}
+     for(;nxt<acc+L&&got.length<16;nxt+=4){const u=nxt-acc;for(const off of [2.6,4.2,6]){const X=x0+dx*u/L+nx*off,Z=z0+dz*u/L+nz*off;if(got.some(q=>hyp(q[0]-X,q[1]-Z)<22)||![-.9,0,.9].every(s=>open(X+dx/L*s,Z+dz/L*s)))continue;
+       const a=Math.atan2(-nz,-nx),ry=-a+PI/2;addBox(V,1.8,.08,.45,X,.45,Z,'#8a6440',ry);addBox(V,1.8,.4,.06,X-Math.cos(a)*.22,.7,Z-Math.sin(a)*.22,'#8a6440',ry);for(const s of [-.75,.75])addBox(V,.08,.45,.42,X+Math.cos(ry)*s,.22,Z-Math.sin(ry)*s,'#2a2a2a',ry);got.push([X,Z]);break}}
+     acc+=L}
+   for(const [X,Z] of got){let bd=1e9,a=0;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],ex=x1-x0,ez=z1-z0,t=cl(((X-x0)*ex+(Z-z0)*ez)/(ex*ex+ez*ez||1),0,1),qx=x0+ex*t-X,qz=z0+ez*t-Z,d=hyp(qx,qz);if(d<bd){bd=d;a=Math.atan2(qz,qx)}}BENCHES.push({x:X/K,y:Z/K,a})}
+   (window.R3DBG=window.R3DBG||{}).lakeBenches=got.map(q=>[Math.round(q[0]/K),Math.round(q[1]/K)])}
   window.ISLES=ISL;R3DBG.lake={islands:ISL.length,reeds:n,verts:V.p.length/3};if(V.p.length)scene.add(vmesh(V,false))}
 const pl2=f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i]*K,f[i+1]*K]);return o};
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
@@ -620,14 +634,15 @@ function build(WD){
          const t0=cl(((X-a[0])*dx+(Z-a[1])*dz)/(L*L),0,1),d=hyp(X-a[0]-dx*t0,Z-a[1]-dz*t0);if(d>16)continue;C.push({b,a,dx:dx/L,dz:dz/L,L,nx,nz,fp,at:t0*L,sc:d+own*2})}}
      C.sort((p,q)=>p.sc-q.sc);for(const c of C.slice(0,14)){const mx=c.a[0]+c.dx*c.at,mz=c.a[1]+c.dz*c.at;c.sc+=roadD(mx+c.nx*1.5,mz+c.nz*1.5)*.6}
      const best=C.slice(0,14).sort((p,q)=>p.sc-q.sc);
-     for(const c of best){const ns=Math.max(1,Math.floor(c.L/2.7)),w=Math.min(c.L/ns,3.4),pad=(c.L-w*ns)/2;
-       const slots=[...Array(ns).keys()].sort((i,j)=>Math.abs(pad+(i+.5)*w-c.at)-Math.abs(pad+(j+.5)*w-c.at));let done=false;
+     let done=false;/* first try only walls with 2.4 m of open space in front (a front facing a neighbour's wall a stride away is never seen), then any open wall */
+     for(const gap of [2.4,.7]){for(const c of best){const ns=Math.max(1,Math.floor(c.L/2.7)),w=Math.min(c.L/ns,3.4),pad=(c.L-w*ns)/2;
+       const slots=[...Array(ns).keys()].sort((i,j)=>Math.abs(pad+(i+.5)*w-c.at)-Math.abs(pad+(j+.5)*w-c.at));
        for(const k of slots){const u0=pad+k*w,um=u0+w/2;if(Math.abs(um-c.at)>14)break;const mx=c.a[0]+c.dx*um,mz=c.a[1]+c.dz*um;
-         if([.12,.5,.88].some(f=>inAny(c.a[0]+c.dx*(u0+w*f)+c.nx*.7,c.a[1]+c.dz*(u0+w*f)+c.nz*.7)))continue;/* a party wall or a face looking into the next building */
+         if([.12,.5,.88].some(f=>[.7,1.5,gap].some(o=>o<=gap&&inAny(c.a[0]+c.dx*(u0+w*f)+c.nx*o,c.a[1]+c.dz*(u0+w*f)+c.nz*o))))continue;/* a party wall or a face looking into the next building */
          if([1.2,2.5,4].filter(d=>tAt(mx/K+c.nx*d,mz/K+c.nz*d)==2).length>1)continue;/* solid just in front on the walking grid: a wall tucked inside the block, where the front could never be seen */
          if(used.some(q=>hyp(q[0]-mx,q[1]-mz)<(q[2]+w)*.48))continue;if(fr.some(f=>hyp(f.x-mx,f.z-mz)<(f.w+w)*.5+.5))continue;if(UNDP.length&&inUnd(mx,mz))continue;
          used.push([mx,mz,w]);todo.push({sh,t,c,u0,w,mx,mz});FRONTED.add(sh);done=true;break}
-       if(done)break}}
+       if(done)break}if(done)break}}
    /* one sheet of hand-lettered signs, one cell per shop */
    const COLS=8,CW=192,CH=36,rows=Math.max(1,Math.ceil(todo.length/COLS)),H2=rows*CH;
    const signs=ctex(COLS*CW,H2,g=>{todo.forEach((o,i)=>{const [fc,tc,,,serif]=SHOPS[o.t],x=(i%COLS)*CW,y=(i/COLS|0)*CH;g.fillStyle=fc;g.fillRect(x,y,CW,CH);g.fillStyle='rgba(255,255,255,.22)';g.fillRect(x,y,CW,2);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x,y+CH-3,CW,3);
