@@ -370,3 +370,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## Play-test round 2026-12-05 (shopfronts, Maltby, lake)
 - Shopfronts now try walls with 2.4 m of open space in front first (24 of 440 moved a few metres; none lost). One Maltby arch bay is repainted as a lit wine bar; 16 benches round the Southwark Park lake (also usable by people sitting down).
+
+## Warehouse parapets and lone fence stubs (2026-12-05, play-test round 52)
+- Warehouse (`ware`) walls end in a plain brick band and parapets use one, so window rows are no longer sliced along the roofline.
+- `estFences()` draws pieces after all lines are laid and drops short lengths (under 8 px in all) with nothing joined and no building at either end (`R3DBG.estFence.stubs` lists them). About 149 pieces went.

@@ -415,9 +415,9 @@ function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W
   /* a slab of wall: both faces and the top, no ends or bottom, to keep the vertex count down */
   const slab=(V,x0,z0,x1,z1,y0,y1,th,col,nx,nz)=>{_c.set(col);const hx=nx*th/2,hz=nz*th/2,put=(a,b,e,f,n)=>{for(const v of [a,b,e,a,e,f]){V.p.v3(v);V.n.v3(n);V.c.p3(_c.r,_c.g,_c.b)}};
     put([x0+hx,y0,z0+hz],[x1+hx,y0,z1+hz],[x1+hx,y1,z1+hz],[x0+hx,y1,z0+hz],[nx,0,nz]);put([x1-hx,y0,z1-hz],[x0-hx,y0,z0-hz],[x0-hx,y1,z0-hz],[x1-hx,y1,z1-hz],[-nx,0,-nz]);put([x0+hx,y1,z0+hz],[x1+hx,y1,z1+hz],[x1-hx,y1,z1-hz],[x0-hx,y1,z0-hz],[0,1,0])};
-  let nW=0,nD=0;
+  let nW=0,nD=0;const PC=[],FB0=FB.slice();
   /* one straight piece, a to b in map pixels, at most about 4 m long */
-  const piece=(ax,ay,bx,by,timber)=>{const x0=ax*K,z0=ay*K,x1=bx*K,z1=by*K,len=hyp(x1-x0,z1-z0);if(len<.3)return;const nx=-(z1-z0)/len,nz=(x1-x0)/len,street=streetSide(ax,ay,bx,by),k=tile(x0,z0),V=TB[k]||(TB[k]=VB());
+  const draw=(ax,ay,bx,by,timber)=>{const x0=ax*K,z0=ay*K,x1=bx*K,z1=by*K,len=hyp(x1-x0,z1-z0);if(len<.3)return;const nx=-(z1-z0)/len,nz=(x1-x0)/len,street=streetSide(ax,ay,bx,by),k=tile(x0,z0),V=TB[k]||(TB[k]=VB());
     const area=(((ax/40)|0)*73856093^((ay/40)|0)*19349663)>>>0,brk=BRKC[area%10<7?0:1][((ax*7+ay*3)|0)%3];let tall=false;
     if(timber&&street){/* tall brick garden wall with a brick coping and a pier at the start of each piece */
       slab(V,x0,z0,x1,z1,0,1.8,.3,brk,nx,nz);slab(V,x0,z0,x1,z1,1.8,1.88,.36,shadeHex(brk,-.12),nx,nz);addBox(V,.42,1.98,.42,x0,.99,z0,shadeHex(brk,-.06),Math.atan2(-(z1-z0),x1-x0));nT+=len;nW++;tall=true}
@@ -425,8 +425,16 @@ function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W
       q([x0,.04,z0],[x1,.04,z1],[x1,1.8,z1],[x0,1.8,z0],['#8a6a48','#7a5c3e','#94744f'][((ax*7+ay*3)|0)%3]);q([x0-ux,0,z0-uz],[x0+ux,0,z0+uz],[x0+ux,1.9,z0+uz],[x0-ux,1.9,z0-uz],'#4e3a26');nT+=len;tall=true}
     else if(street){/* low estate wall with a coping; in some places a low rail on top */
       slab(V,x0,z0,x1,z1,0,.72,.3,brk,nx,nz);slab(V,x0,z0,x1,z1,.72,.8,.38,COPE,nx,nz);if(area%3==0)quad(RG,[x0,.8,z0],[x1,.8,z1],[x1,1.15,z1],[x0,1.15,z0],[nx,0,nz],0,len/1.1,0,1);nR+=len;nD++}
-    else{quad(RG,[x0,.05,z0],[x1,.05,z1],[x1,1.0,z1],[x0,1.0,z0],[nx,0,nz],0,len/1.1,0,1);nR+=len}
-    for(let k=0;k<=len;k+=.4){const X=((x0+(x1-x0)*k/len)/K)|0,Y=((z0+(z1-z0)*k/len)/K)|0;if(X>=0&&Y>=0&&X<W&&Y<H){const i=Y*W+X;if(!FB[i]){FLOW[i]=tall?2:1;FB[i]=1;cells++}}}};
+    else{quad(RG,[x0,.05,z0],[x1,.05,z1],[x1,1.0,z1],[x0,1.0,z0],[nx,0,nz],0,len/1.1,0,1);nR+=len}};
+  /* a piece claims its collision cells at once (later lines test them); it is drawn at the end, once lone stubs are known */
+  const piece=(ax,ay,bx,by,timber)=>{const L=hyp(bx-ax,by-ay);if(L*K<.3)return;const tall=timber||false,c=[];for(let k=0;k<=L*K;k+=.4){const X=(ax+(bx-ax)*k/(L*K))|0,Y=(ay+(by-ay)*k/(L*K))|0;if(X>=0&&Y>=0&&X<W&&Y<H){const i=Y*W+X;if(!FB[i]){FLOW[i]=tall?2:1;FB[i]=1;c.push(i)}}}PC.push({s:[ax,ay,bx,by,timber],L,c})};
+  /* a short length with nothing joined to it (and no building at either end) stood as a lone panel on a lawn or paving: leave those out */
+  const prune=()=>{const up=PC.map((p,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},HB=new Map(),bk2=(x,y)=>(x/12|0)*4096+(y/12|0);
+    PC.forEach((p,i)=>{const k=bk2((p.s[0]+p.s[2])/2,(p.s[1]+p.s[3])/2);let l=HB.get(k);if(!l)HB.set(k,l=[]);l.push(i)});
+    PC.forEach((p,i)=>{for(const e of [0,2]){const x=p.s[e],y=p.s[e+1];for(let a=-12;a<=12;a+=12)for(let b=-12;b<=12;b+=12)for(const j of HB.get(bk2(x+a,y+b))||[]){if(j===i)continue;const [cx,cy,dx,dy]=PC[j].s,vx=dx-cx,vy=dy-cy,t=Math.max(0,Math.min(1,((x-cx)*vx+(y-cy)*vy)/(vx*vx+vy*vy||1)));if(hyp(cx+vx*t-x,cy+vy*t-y)<4)up[find(i)]=find(j)}}});
+    const len=new Map(),held=new Set(),onB=(x,y)=>{for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const X=(x|0)+a,Y=(y|0)+b;if(X>=0&&Y>=0&&X<W&&Y<H&&FB0[Y*W+X])return true}return false};
+    PC.forEach((p,i)=>{const r=find(i);len.set(r,(len.get(r)||0)+p.L);if(onB(p.s[0],p.s[1])||onB(p.s[2],p.s[3]))held.add(r)});
+    const STUB=[];PC.forEach((p,i)=>{const r=find(i);if(len.get(r)<8&&!held.has(r)){for(const c of p.c){FB[c]=0;FLOW[c]=0}STUB.push([Math.round(p.s[0]),Math.round(p.s[1])])}else{cells+=p.c.length;draw(...p.s)}});PC.length=0;return STUB};
   /* a polyline: checked every 2 px, built in short pieces, with a 2 m gate gap about every 17 m */
   let since=11;const run=(pts,kind)=>{for(let i=0;i+1<pts.length;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],L=hyp(bx-ax,by-ay);if(L<.5)continue;const dx=(bx-ax)/L,dy=(by-ay)/L;let s=null;
       const end=t=>{if(s!==null&&t-s>=2){const n=Math.ceil((t-s)/5.2);for(let k=0;k<n;k++){const u=s+(t-s)*k/n,v=s+(t-s)*(k+1)/n,tm=kind!=null?kind:!!HOMES[((ay+dy*u)|0)*W+((ax+dx*u)|0)];piece(ax+dx*u,ay+dy*u,ax+dx*v,ay+dy*v,tm)}}s=null};
@@ -447,10 +455,10 @@ function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W
   /* 3. low railings round the small greens (the big parks already have their railings) */
   for(const f of WD.green){let A=0;const n=f.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;A+=f[i*2]*f[j*2+1]-f[j*2]*f[i*2+1]}A=Math.abs(A/2*K*K);if(A<150||A>=8000)continue;
     const P=[];for(let i=0;i<f.length;i+=2)P.push([f[i],f[i+1]]);P.push(P[0]);if(hyp(P[0][0]-1006,P[0][1]-1815)<110)continue;since=10;run(P,false)}
-  let nv=RG.p.length/3;for(const k in TB){nv+=TB[k].p.length/3;const m=new THREE.Mesh(vgeo(TB[k]),FMAT);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}
+  const stubs=prune();let nv=RG.p.length/3;for(const k in TB){nv+=TB[k].p.length/3;const m=new THREE.Mesh(vgeo(TB[k]),FMAT);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}
   /* back gardens (lawn by houses): the game does not drop people or errands in them */
   for(let j=0;j<ch;j++)for(let i=0;i<cw;i++)if(LW[j*cw+i]&&HOMES[Math.min(H-1,j*C+2)*W+Math.min(W-1,i*C+2)])LW[j*cw+i]=2;window.inBackGarden=(x,y)=>{const i=x/C|0,j=y/C|0;return i>=0&&j>=0&&i<cw&&j<ch&&LW[j*cw+i]===2};
-  mesh(RG,RAILT,false);R3DBG.estFence={verts:nv,timberM:Math.round(nT),railM:Math.round(nR),dividers:nd,cells,brickWalls:nW,lowWalls:nD}}
+  mesh(RG,RAILT,false);R3DBG.estFence={verts:nv,timberM:Math.round(nT),railM:Math.round(nR),dividers:nd,cells,brickWalls:nW,lowWalls:nD,stubs}}
 function build(WD){
   initWet();
   /* Harris Academy Bermondsey (Southwark Park Road): the school blocks are three to four storeys; one OSM block came through at 33 m and rendered as a glass tower */
@@ -569,12 +577,12 @@ function build(WD){
     let roof=null,eave=h;/* rf: LiDAR roof shape (-1 flat, >0 measured rise in m, 0 not measured: old guess) */if(res&&!isShop&&rf!==-1&&(rf>0?h>3.8&&h<20:h>4.5&&h<16)){roof=obb(P,.9);if(!roof&&obb(P)){R3DBG.hipFlat=(R3DBG.hipFlat||0)+1}/* a hipped roof is built over the footprint's box: on an L-shaped or cut-away footprint (under 90% of its box) it would overhang the walls, so those get a flat roof */if(roof&&roof.v1-roof.v0>3&&roof.v1-roof.v0<16){roof.rh=rf>0?Math.min(3.4,Math.max(1.2,rf*1.1)):Math.min(3.4,(roof.v1-roof.v0)*.42);eave=Math.max(GHT+2.6,h-roof.rh*.45)}else roof=null}
     const split=Gg&&eave>GHT+1.5;let acc=0,longest=null;
     /* low blocks: the window rows must end below the roofline. If the wall top would slice through a window, fit the texture so it ends in the plain band under or over one */
-    const FIT=wk=='red'||wk=='stock'||wk=='paint'||wk=='flats'||wk=='flatsY'||wk=='modr'||wk=='clad',vFit=(v,v0)=>{const f=v%1;if(!FIT||h>=8||f<=.2||f>=.84)return v;const n=Math.floor(v);R3DBG.winFit=(R3DBG.winFit||0)+1;return f<.55&&n+.14-v0>.7?n+.14:n+.9};
+    const WAREV=wk=='ware'?v=>Math.max(split?2:1,Math.round(v))+.03:null,FIT=wk=='red'||wk=='stock'||wk=='paint'||wk=='flats'||wk=='flatsY'||wk=='modr'||wk=='clad',vFit=(v,v0)=>{const f=v%1;if(!FIT||h>=8||f<=.2||f>=.84)return v;const n=Math.floor(v);R3DBG.winFit=(R3DBG.winFit||0)+1;return f<.55&&n+.14-v0>.7?n+.14:n+.9};
     const LW=!isShop&&h>=2.8&&h<5&&(res||wk=='flats'||wk=='flatsY')&&(bt=='yes'||bt=='house'||bt=='retail'||bt=='apartments'||bt=='terrace')?[]:null;if(LW)LOWD.push(LW);
     for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.05)continue;let nx=dz/L,nz=-dx/L,fp=0;if(inPoly((x0+x1)/2+nx*.2,(z0+z1)/2+nz*.2,P)){nx=-nx;nz=-nz;fp=1}
       const bw=wk=='modern'?3:wk=='flats'||wk=='flatsY'||wk=='ftm'||wk=='jchurch'?5:wk=='ware'?8:wk=='white'||wk=='alaska'?6:4,sh=wk=='jchurch'?8:wk=='modern'||wk=='ware'||wk=='lib'||wk=='alaska'?3.6:wk=='ftm'||wk=='white'?4:3.2,y0=split?GHT:0;
       if(split){quad(Gg,[x0,0,z0],[x1,0,z1],[x1,GHT,z1],[x0,GHT,z0],[nx,0,nz],acc/gw,(acc+L)/gw,0,1)}
-      if(UNDP.length&&inUnd((x0+x1)/2,(z0+z1)/2))quad(bk('arch',c0[0],c0[1]),[x0,0,z0],[x1,0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/32,(acc+L)/32,0,eave/8);else quad(G,[x0,y0,z0],[x1,y0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/bw,(acc+L)/bw,y0/sh,vFit(eave/sh,y0/sh));
+      if(UNDP.length&&inUnd((x0+x1)/2,(z0+z1)/2))quad(bk('arch',c0[0],c0[1]),[x0,0,z0],[x1,0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/32,(acc+L)/32,0,eave/8);else quad(G,[x0,y0,z0],[x1,y0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/bw,(acc+L)/bw,y0/sh,WAREV?WAREV(eave/sh):vFit(eave/sh,y0/sh));
       const lw=LW&&L>=3.5?{x0,z0,dx:dx/L,dz:dz/L,nx,nz,L,acc,bw,h}:null;if(lw)LW.push(lw);
       if(res&&!isShop&&L>2.5)GARD.push([x0,z0,dx/L,dz/L,L,nx,nz,acc,wk,lw,eave]);
       if(!longest||L>longest.L)longest={x0,z0,dx:dx/L,dz:dz/L,nx,nz,L,acc};acc+=L}
@@ -587,7 +595,7 @@ function build(WD){
     if(roof){hipRoof(bk('roofS',c0[0],c0[1]),roof,eave);const n=Math.max(1,Math.round((roof.r1-roof.r0)/6.5)),yr=eave+roof.rh,ry=Math.atan2(-roof.uz,roof.ux),vm=(roof.v0+roof.v1)/2;
       for(let k=0;k<n;k++){const u=roof.r1-roof.r0<1?(roof.r0+roof.r1)/2:roof.r0+(k+.5)*(roof.r1-roof.r0)/n;const chx=roof.ux*u+roof.vx*vm,chz=roof.uz*u+roof.vz*vm;if(inPoly(chx,chz,P))CHIM.push([chx,yr,chz,wk,ry]);else R3DBG.chimSkip=(R3DBG.chimSkip||0)+1}}/* only where the ridge is over the building itself: on an L-shaped or slanted footprint the roof box overhangs, and its chimney would float */
     else{flat(bk(res?'roofS':'roofF',c0[0],c0[1]),P,h,4);
-      if(h>6||res){const ph=isShop?1.1:.8;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.1)continue;quad(G,[x0,h,z0],[x1,h,z1],[x1,h+ph,z1],[x0,h+ph,z0],[dz/L,0,-dx/L],0,L/4,FIT?.88:h/3.2,FIT?.88+ph/3.2:(h+ph)/3.2)}}/* parapets take a window-free band of the wall texture */
+      if(h>6||res){const ph=isShop?1.1:.8;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.1)continue;quad(G,[x0,h,z0],[x1,h,z1],[x1,h+ph,z1],[x0,h+ph,z0],[dz/L,0,-dx/L],0,L/4,WAREV?.92:FIT?.88:h/3.2,WAREV?1.05:FIT?.88+ph/3.2:(h+ph)/3.2)}}/* parapets take a window-free band of the wall texture */
       if(res){const o=obb(P,0);if(o){const n=Math.max(1,Math.round((o.u1-o.u0)/6)),vm=(o.v0+o.v1)/2,ry=Math.atan2(-o.uz,o.ux);for(let k=0;k<n;k++){const u=o.u0+(k+.5)*(o.u1-o.u0)/n,chx=o.ux*u+o.vx*vm,chz=o.uz*u+o.vz*vm;if(inPoly(chx,chz,P))CHIM.push([chx,h+.6,chz,wk,ry]);else R3DBG.chimSkip=(R3DBG.chimSkip||0)+1}}}}
     if((wk=='flats'||wk=='flatsY')&&longest&&longest.L>14&&h>=8&&h<=24&&!isShop)DECKS.push([longest,h]);
     if((wk=='modr'||wk=='clad')&&longest&&longest.L>10&&h>=8)BALC.push([longest,h]);
