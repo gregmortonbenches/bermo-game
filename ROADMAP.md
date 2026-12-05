@@ -385,3 +385,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - The ways into Thorburn Square from the west and south now run through open ground-floor passages under the 1968 blocks (`underWay()` and `PASS` in r3d.js; `R3DBG.passages`), paved instead of tarmac. They were drawn as solid wall that you walked through.
 - Two `grid.png` cells (508,814 and 509,814) are now road: the south way stopped one cell short of the street, so it could not be walked through.
 - Only the Thorburn blocks are handled. Other mapped ways that run under buildings may still look like solid wall.
+
+## Hire-bike docks off the road, bike sheds (2026-12-05, play-test round 54)
+- Docking stations now try other headings and small moves (up to 8 m) to stay clear of the carriageway, walls and the park railing (`R3DBG.docks` lists [x, y, angle, blocked samples, metres moved]). Estate sheds keep clear of them.
+- Estate bike sheds hold bikes (`shedBike()` in r3d.js; `R3DBG.sheds`) instead of one coloured disc each.
