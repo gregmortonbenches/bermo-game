@@ -193,8 +193,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Low quality now also holds fewer pieces (shorter view distance).
 - Still to do: build the world itself in pieces (load time is unchanged, about 6 s of building in the test browser), and Greg's real-phone numbers.
 
-## Birthday biplane (2026-11-28)
-- A Sopwith Camel-style biplane towing a "Happy Birthday Sam!" banner (Greg asked for it) circles at about 40 m, passing some 40 m from the player every 45 s or so; a one-time "Look up!" toast the first time it comes close. `biplaneStep` in r3d.js; `DBGPLANE=1` holds it still for tests. No engine sound.
+## Birthday biplane (2026-11-28, removed 2026-12-05)
+- The "Happy Birthday Sam!" biplane flew from 28 Nov until Greg asked for it to be removed on 5 Dec. The code (`biplaneStep`, `biplaneMesh`, `bannerMesh` in r3d.js) is in git history if it is wanted again.
 
 ## Light and shadow (2026-11-28)
 - The sun is now where the real sun is over Bermondsey for the date and time: shadows point north at midday, run long in winter and in the evening, and the sky goes golden and dark at the real sunset (about 3:55 pm in late November, 9:20 pm at midsummer) instead of a fixed clock.
