@@ -380,3 +380,8 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Warehouse parapets and lone fence stubs (2026-12-05, play-test round 52)
 - Warehouse (`ware`) walls end in a plain brick band and parapets use one, so window rows are no longer sliced along the roofline.
 - `estFences()` draws pieces after all lines are laid and drops short lengths (under 8 px in all) with nothing joined and no building at either end (`R3DBG.estFence.stubs` lists them). About 149 pieces went.
+
+## Thorburn Square passages (2026-12-05, play-test round 53)
+- The ways into Thorburn Square from the west and south now run through open ground-floor passages under the 1968 blocks (`underWay()` and `PASS` in r3d.js; `R3DBG.passages`), paved instead of tarmac. They were drawn as solid wall that you walked through.
+- Two `grid.png` cells (508,814 and 509,814) are now road: the south way stopped one cell short of the street, so it could not be walked through.
+- Only the Thorburn blocks are handled. Other mapped ways that run under buildings may still look like solid wall.

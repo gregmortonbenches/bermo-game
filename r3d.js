@@ -404,6 +404,10 @@ function fenceDetail(sh){terrPatch(sh);sh.vertexShader='varying vec3 vFP,vFN;\n'
 function inThorburn(x,y,r){const dx=x-1525,dy=y-2384;return Math.abs(dx*.986+dy*.168)<r&&Math.abs(dy*.986-dx*.168)<r}
 /* St Anne's Church (J. Porter, 1869-72) and its hall, standing in the middle of the 1968 square: yellow stock brick with red brick and stone dressings, slate roofs, and a stone tower with a small spire at the south-west corner.
    Outline from the map; heights and window layout are estimates */
+/* the mapped ways into Thorburn Square run under the blocks: find the stretch of a long wall that has a way just behind it, so it can be left open at ground level */
+const PASS=[],PASSH=3.2;
+function underWay(x0,z0,x1,z1,nx,nz,L){if(L<23)return null/* end walls that merely overlap a road stay whole */;let s=-1,e=-1;for(let u=.2;u<L;u+=.25){const t=tAt((x0+(x1-x0)*u/L-nx*.6)/K,(z0+(z1-z0)*u/L-nz*.6)/K);if(t==1||t==7){if(s<0)s=u;e=u}else if(s>=0)break}
+  return s>1&&e<L-1&&e-s>1.5?[s-.2,e+.2]:null}
 function stAnnes(WD,bk){const ox=1528*K,oz=2381*K,ux=.986,uz=.168,ry=Math.atan2(-uz,ux),at=(a,b,y)=>[ox+ux*a-uz*b,y,oz+uz*a+ux*b],V=VB(),ST='#d8cfb6',ST2='#c4b99c',SL='#4a4e58',DK='#262a34',WOOD='#5a2e22';
   const box=(a,b,y,w,h,d,col)=>{const p=at(a,b,y);addBox(V,w,h,d,p[0],y,p[2],col,ry)};
   const dirn=(na,nb)=>[ux*na-uz*nb,0,uz*na+ux*nb];
@@ -440,9 +444,16 @@ function stAnnes(WD,bk){const ox=1528*K,oz=2381*K,ux=.986,uz=.168,ry=Math.atan2(
   wall(12.2,7.9,18.3,7.9,0,5.4,0,-1);wall(18.3,7.9,18.3,21.4,0,5.4,1,0);wall(12.2,21.4,18.3,21.4,0,5.4,0,1);wall(12.2,7.9,12.2,14.8,0,5.4,-1,0);gable(12.2,18.3,7.9,21.4,5.4,8.6,false);
   wall(2.7,14.8,12.2,14.8,0,4.6,0,-1);wall(2.7,21.2,12.2,21.2,0,4.6,0,1);wall(2.7,14.8,2.7,21.2,0,4.6,-1,0);gable(2.7,12.2,14.8,21.2,4.6,7.4,true);
   for(const [a,b,na] of [[7.4,21.25,0],[18.35,14.6,1]]){box(a,b,1.35,na?.14:2,2.7,na?2:.14,ST);box(a+na*.06,b+(na?0:.06),1.2,na?.08:1.4,2.4,na?1.4:.08,'#1f3a5a');box(a+na*.4,b+(na?0:.4),2.95,na?.9:2.2,.16,na?2.2:.9,SL)}
+  /* the passages under the blocks: brick side walls and a concrete soffit joining the opening on the street to the one on the square */
+  for(let i=0;i<PASS.length;i++){const p=PASS[i],q=PASS.find((o,j)=>j>i&&o.b===p.b);if(!q)continue;const d2=(u,v)=>hyp(u[0]-v[0],u[2]-v[2]),[qa,qc]=d2(p.a,q.a)+d2(p.c,q.c)<d2(p.a,q.c)+d2(p.c,q.a)?[q.a,q.c]:[q.c,q.a];
+    const slab=(A,B,y,h,w,col)=>{const ex=B[0]-A[0],ez=B[2]-A[2];addBox(V,hyp(ex,ez),h,w,(A[0]+B[0])/2,y,(A[2]+B[2])/2,col,Math.atan2(-ez,ex))},mid=(u,v)=>[(u[0]+v[0])/2,0,(u[2]+v[2])/2];
+    slab(p.a,qa,PASSH/2,PASSH,.14,'#8f877a');slab(p.c,qc,PASSH/2,PASSH,.14,'#8f877a');slab(mid(p.a,p.c),mid(qa,qc),PASSH+.07,.14,Math.min(d2(p.a,p.c),d2(qa,qc))+.1,'#6e6b66');
+    for(const [A,B] of [[p.a,p.c],[qa,qc]])slab(A,B,PASSH,.3,.22,'#a8a59e')}
+  window.R3DBG&&(R3DBG.passages=PASS.map(p=>[(p.a[0]+p.c[0])/2/K,(p.a[2]+p.c[2])/2/K,hyp(p.c[0]-p.a[0],p.c[2]-p.a[2])]));
   /* the 1968 blocks: front doors under concrete hoods on the walls that look into the square */
   for(const B of WD.b){if(B[9]!=='csb')continue;const P=pl2(B[0]);for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<6)continue;let nx=dz/L,nz=-dx/L;const mx=(x0+x1)/2,mz=(z0+z1)/2;if(inPoly(mx+nx*.2,mz+nz*.2,P)){nx=-nx;nz=-nz}if(!inThorburn((mx+nx*2)/K,(mz+nz*2)/K,52))continue;
-      const r2=Math.atan2(-dz,dx),n=Math.floor(L/8);for(let k=0;k<n;k++){const t=(k+.5)/n,x=x0+dx*t,z=z0+dz*t;addBox(V,1.5,2.5,.1,x+nx*.05,1.25,z+nz*.05,'#8e8b84',r2);addBox(V,1.1,2.2,.1,x+nx*.09,1.1,z+nz*.09,['#1f3a5a','#7a2a28','#2a4a38','#2a2c30'][(k+i)&3],r2);addBox(V,1.9,.16,.9,x+nx*.45,2.65,z+nz*.45,'#a8a59e',r2)}}}
+
+      const r2=Math.atan2(-dz,dx),n=Math.floor(L/8);for(let k=0;k<n;k++){const t=(k+.5)/n,x=x0+dx*t,z=z0+dz*t;if(PASS.some(p=>segD(x,z,[p.a,p.c].map(q=>[q[0],q[2]]))<1))continue;addBox(V,1.5,2.5,.1,x+nx*.05,1.25,z+nz*.05,'#8e8b84',r2);addBox(V,1.1,2.2,.1,x+nx*.09,1.1,z+nz*.09,['#1f3a5a','#7a2a28','#2a4a38','#2a2c30'][(k+i)&3],r2);addBox(V,1.9,.16,.9,x+nx*.45,2.65,z+nz*.45,'#a8a59e',r2)}}}
   scene.add(vmesh(V))}
 function estFences(WD,tile,onRoadPx){if(!WD.gard)return;const C=4,cw=Math.ceil(W/C),ch=Math.ceil(H/C),LW=new Uint8Array(cw*ch);
   for(const [x,y,w,h] of WD.gard)for(let j=y/C|0;j<(y+h)/C&&j<ch;j++)for(let i=x/C|0;i<(x+w)/C&&i<cw;i++)LW[j*cw+i]=1;
@@ -547,7 +558,7 @@ function build(WD){
   const COB=new Set(['Shad Thames','Gainsford Street','Curlew Street','Maltby Street','Ropewalk','Horselydown Lane','Lucey Way']);
   const roads=WD.r.map(r=>({p:pl2(r[0]),w:r[1]*K,c:r[2],nm:r[3]||'',cob:COB.has(r[3]),ow:r[4]||0,cyc:r[5]||0,pic:r[6]||0,bus:r[7]||0}));
   ROADSR=roads;
-  for(const r of roads){const b=r.p[0];ribbon(bk(r.cob?'cobble':'road',b[0],b[1]),r.p,r.w,r.cob?.052:.05,0,true)}
+  for(const r of roads){const b=r.p[0],pv=r.nm=='Thorburn Square'&&r.c=='pedestrian';/* the ways into the square are paved, not tarmac */ribbon(bk(pv?'plaza':r.cob?'cobble':'road',b[0],b[1]),r.p,r.w,pv?.046:r.cob?.052:.05,0,true)}
   /* road markings stop where they run into another road's carriageway (junction mouths), instead of carrying on across it */
   const RSEG=new Map(),RC=16,NOCUT=new Set(['pedestrian','track','footway','path','cycleway','steps','bridleway']);roads.forEach((r,ri)=>{if(NOCUT.has(r.c))return;const h=r.w/2;for(let i=0;i<r.p.length-1;i++){const [x0,z0]=r.p[i],[x1,z1]=r.p[i+1];for(let cx=Math.floor((Math.min(x0,x1)-h)/RC);cx<=Math.floor((Math.max(x0,x1)+h)/RC);cx++)for(let cz=Math.floor((Math.min(z0,z1)-h)/RC);cz<=Math.floor((Math.max(z0,z1)+h)/RC);cz++){const k=cx+','+cz;let L=RSEG.get(k);if(!L)RSEG.set(k,L=[]);L.push([ri,x0,z0,x1,z1,h])}}});
   /* which side of a one-way road (offsetLine's sign) faces a central reservation, if any: another one-way road running the opposite way alongside on the driver's right (traffic keeps left) for most of its length */
@@ -633,7 +644,10 @@ function build(WD){
     for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.05)continue;let nx=dz/L,nz=-dx/L,fp=0;if(inPoly((x0+x1)/2+nx*.2,(z0+z1)/2+nz*.2,P)){nx=-nx;nz=-nz;fp=1}
       const bw=wk=='modern'?3:wk=='flats'||wk=='flatsY'||wk=='ftm'||wk=='jchurch'?5:wk=='ware'?8:wk=='white'||wk=='alaska'?6:4,sh=wk=='jchurch'?8:wk=='modern'||wk=='ware'||wk=='lib'||wk=='alaska'?3.6:wk=='ftm'||wk=='white'?4:3.2,y0=split?GHT:0;
       if(split){quad(Gg,[x0,0,z0],[x1,0,z1],[x1,GHT,z1],[x0,GHT,z0],[nx,0,nz],acc/gw,(acc+L)/gw,0,1)}
-      if(UNDP.length&&inUnd((x0+x1)/2,(z0+z1)/2))quad(bk('arch',c0[0],c0[1]),[x0,0,z0],[x1,0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/32,(acc+L)/32,0,eave/8);else quad(G,[x0,y0,z0],[x1,y0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/bw,(acc+L)/bw,y0/sh,WAREV?WAREV(eave/sh):vFit(eave/sh,y0/sh));
+      if(UNDP.length&&inUnd((x0+x1)/2,(z0+z1)/2))quad(bk('arch',c0[0],c0[1]),[x0,0,z0],[x1,0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/32,(acc+L)/32,0,eave/8);else {const v1=WAREV?WAREV(eave/sh):vFit(eave/sh,y0/sh),op=wk=='csb'?underWay(x0,z0,x1,z1,nx,nz,L):null;
+        if(!op)quad(G,[x0,y0,z0],[x1,y0,z1],[x1,eave,z1],[x0,eave,z0],[nx,0,nz],acc/bw,(acc+L)/bw,y0/sh,v1);
+        else{const at=(u,y)=>[x0+dx*u/L,y,z0+dz*u/L],seg=(a,b,ya)=>{if(b-a>.01)quad(G,at(a,ya),at(b,ya),at(b,eave),at(a,eave),[nx,0,nz],(acc+a)/bw,(acc+b)/bw,ya/sh,v1)};
+          seg(0,op[0],0);seg(op[0],op[1],PASSH);seg(op[1],L,0);PASS.push({b:c0,a:at(op[0],0),c:at(op[1],0)})}}
       const lw=LW&&L>=3.5?{x0,z0,dx:dx/L,dz:dz/L,nx,nz,L,acc,bw,h}:null;if(lw)LW.push(lw);
       if(res&&!isShop&&L>2.5)GARD.push([x0,z0,dx/L,dz/L,L,nx,nz,acc,wk,lw,eave]);
       if(!longest||L>longest.L)longest={x0,z0,dx:dx/L,dz:dz/L,nx,nz,L,acc};acc+=L}
