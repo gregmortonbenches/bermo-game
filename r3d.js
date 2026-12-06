@@ -966,10 +966,12 @@ function build(WD){
         for(let j=0;j<=nbay;j++){const q=P(j*bw,.9),V=fv(q[0],q[1]);addBox(V,.08,top+1.1,.08,q[0],(top+1.1)/2,q[1],'#9aa0a6')}
         for(let j=0;j<nbay;j++){const u=(j+.5)*bw,o=P(u,.9),d=P(u,.55),V=fv(o[0],o[1]);for(let y=2;y<=top;y+=2){addBox(V,bw,.07,.66,d[0],y,d[1],'#8a6a40',sry);addBox(V,bw,.17,.04,o[0],y+.12,o[1],'#c89a4a',sry);for(const r of[.55,1.05])addBox(V,bw,.05,.05,o[0],y+r,o[1],'#9aa0a6',sry)}}(R3DBG.scaf=R3DBG.scaf||[]).push([...P(L/2,.9),nx,nz,L,top])}});
     window.R3DBG&&(R3DBG.estate=ne,R3DBG.bins=nb)}
-   // newer blocks: a projecting balcony with a glass front at every bay
-   const glassM=new THREE.MeshLambertMaterial({color:0x9ab8c8,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}),GG=GB();
+   // newer blocks: a projecting balcony with a glass front and glass ends at every bay, so from along the street it reads as a balcony, not a floating shelf. Rails are flat ribbons (6 verts each, a box was 36) to keep memory down
+   const glassM=new THREE.MeshLambertMaterial({color:0x9ab8c8,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}),GG=GB(),GR=GB();
    for(const [e,h] of BALC){const {x0,z0,dx,dz,nx,nz,L}=e,ry=Math.atan2(-dz,dx),V=fv(x0,z0);for(let y=3.6;y<h-1.5;y+=3.6)for(let u=1.6;u<L-1.4;u+=4.2){const x=x0+dx*u+nx*.7,z=z0+dz*u+nz*.7;addBox(V,2.4,.16,1.3,x,y,z,'#d4d2cc',ry);
-       const ax=x-dx*1.2+nx*.6,az=z-dz*1.2+nz*.6,bx=x+dx*1.2+nx*.6,bz=z+dz*1.2+nz*.6;quad(GG,[ax,y+.08,az],[bx,y+.08,bz],[bx,y+1.1,bz],[ax,y+1.1,az],[nx,0,nz],0,1,0,1);addBox(V,2.4,.05,.05,x+nx*.6,y+1.12,z+nz*.6,'#5a5e64',ry)}}
+       const P=(s,o)=>[x+dx*s+nx*o,z+dz*s+nz*o],run=[P(-1.2,-.65),P(-1.2,.6),P(1.2,.6),P(1.2,-.65)];
+       for(let i=0;i<3;i++){const [ax,az]=run[i],[bx,bz]=run[i+1],n=i==1?[nx,0,nz]:[dx,0,dz];quad(GG,[ax,y+.08,az],[bx,y+.08,bz],[bx,y+1.1,bz],[ax,y+1.1,az],n,0,1,0,1);quad(GR,[ax,y+1.09,az],[bx,y+1.09,bz],[bx,y+1.16,bz],[ax,y+1.16,az],n,0,1,0,1)}}}
+   mesh(GR,M2({color:0x5a5e64}),false,false);
    {const m=mesh(GG,glassM,false,false)}
    window.R3DBG&&(R3DBG.decks=DECKS.map(([e,h])=>[e.x0+e.dx*e.L/2+e.nx*14,e.z0+e.dz*e.L/2+e.nz*14,e.nx,e.nz,h]),R3DBG.balc=BALC.map(([e,h])=>[e.x0+e.dx*e.L/2+e.nx*14,e.z0+e.dz*e.L/2+e.nz*14,e.nx,e.nz,h]))}
   // park railings: tall black spear-top railings on a stone kerb with square posts round Southwark Park and the other big park greens (Spa Gardens has its own low railings above).

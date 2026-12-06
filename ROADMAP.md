@@ -389,3 +389,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Hire-bike docks off the road, bike sheds (2026-12-05, play-test round 54)
 - Docking stations now try other headings and small moves (up to 8 m) to stay clear of the carriageway, walls and the park railing (`R3DBG.docks` lists [x, y, angle, blocked samples, metres moved]). Estate sheds keep clear of them.
 - Estate bike sheds hold bikes (`shedBike()` in r3d.js; `R3DBG.sheds`) instead of one coloured disc each.
+
+## Traffic waits for Sam, balcony ends (2026-12-06, play-test round 55)
+- Traffic no longer "ghosts" through a car Sam is sitting in: it waits, and cars behind queue (`passClip()`, `c.held`/`c.hop` in vehicles.js). It used to shove his car up to 16 px along. A car Sam has got out of can still be driven through after a wait.
+- Balconies have glass ends and flat ribbon rails (r3d.js), using slightly less vertex memory than the box rail did.
