@@ -290,6 +290,12 @@ function lakeLife(){const f=WD.water.find(f=>inPoly(D.lake[0],D.lake[1],pl2(f).m
      acc+=L}
    for(const [X,Z] of got){let bd=1e9,a=0;for(let i=0;i<P.length;i++){const [x0,z0]=P[i],[x1,z1]=P[(i+1)%P.length],ex=x1-x0,ez=z1-z0,t=cl(((X-x0)*ex+(Z-z0)*ez)/(ex*ex+ez*ez||1),0,1),qx=x0+ex*t-X,qz=z0+ez*t-Z,d=hyp(qx,qz);if(d<bd){bd=d;a=Math.atan2(qz,qx)}}BENCHES.push({x:X/K,y:Z/K,a})}
    (window.R3DBG=window.R3DBG||{}).lakeBenches=got.map(q=>[Math.round(q[0]/K),Math.round(q[1]/K)])}
+  /* Bell's Cafe (Spa Gardens): the lawn in front of the kiosk was bare, so up to three benches stand on open grass 7 to 12 m away, facing the tables; same checks as the lake benches */
+  if(typeof BELLK!='undefined'){const bx=BELLK.x*K,bz=BELLK.y*K,ways=[...WD.foot||[],...WD.cyc||[]],sd=(x,z,f)=>{let d=1e9;for(let i=0;i+3<f.length;i+=2){const ax=f[i]*K,az=f[i+1]*K,ex=f[i+2]*K-ax,ez=f[i+3]*K-az,t=cl(((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez||1),0,1);d=Math.min(d,hyp(x-ax-ex*t,z-az-ez*t))}return d};
+   const ok=(x,z)=>{const t=tAt(x/K,z/K);return t==5&&!ways.some(f=>sd(x,z,f)<1.8)&&!WD.trees.some(q=>hyp(q[0]*K-x,q[1]*K-z)<2.2)&&!BENCHES.some(q=>hyp(q.x*K-x,q.y*K-z)<5)};const got=[];
+   for(let k=0;k<16&&got.length<3;k++){const th=k*2.4+.7,r=7+(k%4)*1.6,X=bx+Math.cos(th)*r,Z=bz+Math.sin(th)*r,a=Math.atan2(bz-Z,bx-X),ry=-a+PI/2;if(![-.9,0,.9].every(s=>ok(X+Math.cos(ry)*s,Z-Math.sin(ry)*s)))continue;if(got.some(q=>hyp(q[0]-X,q[1]-Z)<6))continue;
+    addBox(V,1.8,.08,.45,X,.45,Z,'#8a6440',ry);addBox(V,1.8,.4,.06,X-Math.cos(a)*.22,.7,Z-Math.sin(a)*.22,'#8a6440',ry);for(const s of [-.75,.75])addBox(V,.08,.45,.42,X+Math.cos(ry)*s,.22,Z-Math.sin(ry)*s,'#2a2a2a',ry);got.push([X,Z]);BENCHES.push({x:X/K,y:Z/K,a})}
+   (window.R3DBG=window.R3DBG||{}).bellBenches=got.map(q=>[Math.round(q[0]/K),Math.round(q[1]/K)])}
   window.ISLES=ISL;R3DBG.lake={islands:ISL.length,reeds:n,verts:V.p.length/3};if(V.p.length)scene.add(vmesh(V,false))}
 const pl2=f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i]*K,f[i+1]*K]);return o};
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}

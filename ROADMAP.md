@@ -393,3 +393,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Traffic waits for Sam, balcony ends (2026-12-06, play-test round 55)
 - Traffic no longer "ghosts" through a car Sam is sitting in: it waits, and cars behind queue (`passClip()`, `c.held`/`c.hop` in vehicles.js). It used to shove his car up to 16 px along. A car Sam has got out of can still be driven through after a wait.
 - Balconies have glass ends and flat ribbon rails (r3d.js), using slightly less vertex memory than the box rail did.
+
+## Benches by Bell's Cafe (2026-12-06, play-test round 56)
+- `lakeLife()` in r3d.js also puts up to three benches on open grass 7 to 12 m from Bell's Cafe, facing the tables (`R3DBG.bellBenches`).
