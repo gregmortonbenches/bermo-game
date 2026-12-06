@@ -295,6 +295,14 @@ function lakeLife(){const f=WD.water.find(f=>inPoly(D.lake[0],D.lake[1],pl2(f).m
    const ok=(x,z)=>{const t=tAt(x/K,z/K);return t==5&&!ways.some(f=>sd(x,z,f)<1.8)&&!WD.trees.some(q=>hyp(q[0]*K-x,q[1]*K-z)<2.2)&&!BENCHES.some(q=>hyp(q.x*K-x,q.y*K-z)<5)};const got=[];
    for(let k=0;k<16&&got.length<3;k++){const th=k*2.4+.7,r=7+(k%4)*1.6,X=bx+Math.cos(th)*r,Z=bz+Math.sin(th)*r,a=Math.atan2(bz-Z,bx-X),ry=-a+PI/2;if(![-.9,0,.9].every(s=>ok(X+Math.cos(ry)*s,Z-Math.sin(ry)*s)))continue;if(got.some(q=>hyp(q[0]-X,q[1]-Z)<6))continue;
     addBox(V,1.8,.08,.45,X,.45,Z,'#8a6440',ry);addBox(V,1.8,.4,.06,X-Math.cos(a)*.22,.7,Z-Math.sin(a)*.22,'#8a6440',ry);for(const s of [-.75,.75])addBox(V,.08,.45,.42,X+Math.cos(ry)*s,.22,Z-Math.sin(ry)*s,'#2a2a2a',ry);{const bX=X+Math.cos(ry)*1.5,bZ=Z-Math.sin(ry)*1.5;if(ok(bX,bZ)){addBox(V,.42,.8,.42,bX,.4,bZ,'#2f5a3c',ry);addBox(V,.5,.07,.5,bX,.83,bZ,'#1c1c1c',ry)}}got.push([X,Z]);BENCHES.push({x:X/K,y:Z/K,a})}
+   /* two low brick flower beds on the lawn beside the kiosk (warm colour in a plain green field); same open-grass checks, clear of the benches */
+   {const fa=BELLK.a,fx=Math.cos(fa),fz=Math.sin(fa),sx=-fz,sz=fx,ry2=-(fa+PI/2),beds=[],cols=['#e8567a','#f2c82a','#f08a3a','#b070d8','#f4f0e6','#e8567a'];
+    for(let k=0;k<48&&beds.length<2;k++){const th=k*2.4+.3,r=7+(k%5)*1.1,u=Math.cos(th)*r,v=Math.sin(th)*r,X=bx+fx*u+sx*v,Z=bz+fz*u+sz*v;if(got.some(q=>hyp(q[0]-X,q[1]-Z)<3.5)||beds.some(q=>hyp(q[0]-X,q[1]-Z)<8))continue;
+     if(![[0,0],[1.7,.7],[1.7,-.7],[-1.7,.7],[-1.7,-.7]].every(([a,b])=>ok(X+sx*a+fx*b,Z+sz*a+fz*b)))continue;
+     addBox(V,3.4,.2,.2,X+fx*.6,.1,Z+fz*.6,'#9b6a4a',ry2);addBox(V,3.4,.2,.2,X-fx*.6,.1,Z-fz*.6,'#9b6a4a',ry2);for(const e of [-1.6,1.6])addBox(V,.2,.2,1.0,X+sx*e,.1,Z+sz*e,'#9b6a4a',ry2);addBox(V,3.0,.16,1.0,X,.08,Z,'#4a3524',ry2);
+     for(let k=0;k<12;k++){const a=-1.3+(k%6)*.52,b=k<6?-.25:.25,hh=.2+((k*7)%5)*.05;addBox(V,.2,hh,.2,X+sx*a+fx*b,.16+hh/2,Z+sz*a+fz*b,cols[(k*5+beds.length*2)%6],ry2)}
+     beds.push([X,Z])}
+    (window.R3DBG=window.R3DBG||{}).bellBeds=beds.map(q=>[Math.round(q[0]/K),Math.round(q[1]/K)])}
    (window.R3DBG=window.R3DBG||{}).bellBenches=got.map(q=>[Math.round(q[0]/K),Math.round(q[1]/K)])}
   window.ISLES=ISL;R3DBG.lake={islands:ISL.length,reeds:n,verts:V.p.length/3};if(V.p.length)scene.add(vmesh(V,false))}
 const pl2=f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i]*K,f[i+1]*K]);return o};
