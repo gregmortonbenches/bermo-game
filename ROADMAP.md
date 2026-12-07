@@ -402,3 +402,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## Play-test round 2026-12-07 (Blue Market benches)
 - The six red slabs ringed round the Blue clock tower are now slatted benches facing it (seat, back, legs) and are registered in `BENCHES` so people can sit (`R3DBG.blueBenches`).
+
+## Play-test round 2026-12-07 (service road kerbs)
+- Service roads and car park aisles now have a thin kerb round the outside of their tarmac, with round ends at dead ends (`R3DBG.svcKerb`, about 52k vertices, +0.5% GPU buffers). On paving they read as flat black puddles before.
