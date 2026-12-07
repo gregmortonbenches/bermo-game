@@ -1650,6 +1650,16 @@ function critStep(p,dt){const pxm=p.x*K,pzm=p.y*K;if(!CRIT){CRIT=[];for(let i=0;
     else{if(a.t<=0){a.st=R()<.7?1:0;a.t=a.st?3+R()*5:2+R()*3;if(a.st)a.h+=(R()-.5)*1.6}let mv=0;
       if(a.st==1){const nx=a.x+Math.cos(a.h)*1.7*dt,nz=a.z+Math.sin(a.h)*1.7*dt;if(camFree(nx,nz)&&camFree(nx+Math.cos(a.h),nz+Math.sin(a.h))){a.x=nx;a.z=nz;mv=1}else{a.h+=1.5+R()}}
       m.position.set(a.x,0,a.z);m.rotation.y=-a.h;const sw=mv?Math.sin(tSec*9)*.5:0;m.userData.legs.forEach((l,i)=>l.rotation.z=(i==0||i==3?sw:-sw))}}}
+/* friendly foxes: one more joins the player every 30 s of play and trots along behind for good (capped at 40 for frame rate and memory). They keep a loose ring round the player, skip round walls, and catch up by hopping to a clear spot nearby if left far behind. Draws no random numbers from the shared stream beyond spawn spots (R()), only after the game has started. */
+const FOXF=[];let foxT=0;
+function followStep(p,dt){if(document.body.classList.contains('pre'))return;const pxm=p.x*K,pzm=p.y*K;foxT+=Math.min(dt,.1);window.R3DBG&&(R3DBG.foxT=foxT);
+  if(foxT>=(window.DBGFOXEVERY||30)&&FOXF.length<40){foxT=0;let sx=pxm,sz=pzm;for(let i=0;i<20;i++){const ang=R()*6.28,d=2+R()*2,x=pxm+Math.cos(ang)*d,z=pzm+Math.sin(ang)*d;if(camFree(x,z)){sx=x;sz=z;break}}
+    FOXF.push({x:sx,z:sz,h:R()*6.28,n:FOXF.length});window.R3DBG&&(R3DBG.foxes=FOXF);if(FOXF.length<=5&&window.toast)toast(FOXF.length==1?'A fox starts following you.':'Another fox joins you.')}
+  for(const a of FOXF){const m=ent(a,foxMesh),ang=a.n*2.399+1,rad=2.2+(a.n%6)*.9,tx=pxm+Math.cos(ang)*rad,tz=pzm+Math.sin(ang)*rad,dx=tx-a.x,dz=tz-a.z,d=hyp(dx,dz);let mv=0;
+    if(d>30){for(let i=0;i<20;i++){const an=R()*6.28,r=2+R()*4,x=pxm+Math.cos(an)*r,z=pzm+Math.sin(an)*r;if(camFree(x,z)){a.x=x;a.z=z;break}}}
+    else if(d>.5){const sp=Math.min(7,d*1.6+1.2)*dt,ux=dx/d,uz=dz/d;let nx=a.x+ux*sp,nz=a.z+uz*sp;if(!camFree(nx,nz)){nx=a.x+ux*sp;nz=a.z;if(!camFree(nx,nz)){nx=a.x;nz=a.z+uz*sp}}
+      if(camFree(nx,nz)){a.x=nx;a.z=nz;mv=1}const th=Math.atan2(uz,ux);let dh=th-a.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.h+=dh*Math.min(1,dt*8)}
+    m.position.set(a.x,0,a.z);m.rotation.y=-a.h;const sw=mv?Math.sin(tSec*11)*.55:0;m.userData.legs.forEach((l,i)=>l.rotation.z=(i==0||i==3?sw:-sw))}}
 /* The deck is made of very large triangles, so the ground's lift (added per corner) runs flat across each one, while anything with closer corners follows every rise and fall:
    the track sank out of sight under the deck in places. deckH is the lift the deck itself has at a point; the track and trains are set by it. */
 const DECKT=[];
@@ -1750,7 +1760,7 @@ function personState(q,p){PST.act=q.sit?'sit':q.talk>0?'talk':q.chat?(q.chat.say
   return PST}
 function spd(o,x,y,dt){const s=o._px===undefined?0:hyp(x-o._px,y-o._py)*K/Math.max(dt,.001);o._px=x;o._py=y;o._sp=(o._sp||0)*.7+s*.3;return o._sp}
 const TWO={bike:1,ebike:1,scooter:1,courier:1};
-const SUNL=new THREE.Vector3(),SUNC=new THREE.Vector3(),SUNR=new THREE.Vector3(),SUNU=new THREE.Vector3(),UPV=new THREE.Vector3(0,1,0);let dannyM=null,routeM=null,routeRef=null,beacon=null,destBeacon=null,giverPin=null,lastLight=0,tSec=0;const camPos=new THREE.Vector3(),camLook=new THREE.Vector3(),tv=new THREE.Vector3();
+const SUNL=new THREE.Vector3(),SUNC=new THREE.Vector3(),SUNR=new THREE.Vector3(),SUNU=new THREE.Vector3(),UPV=new THREE.Vector3(0,1,0);let dannyM=null,foxM=null,routeM=null,routeRef=null,beacon=null,destBeacon=null,giverPin=null,lastLight=0,tSec=0;const camPos=new THREE.Vector3(),camLook=new THREE.Vector3(),tv=new THREE.Vector3();
 const PINS={};
 function beaconMesh(col){const m=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,40,20,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));m.position.y=20;scene.add(m);return m}
 let RIDX=null;function roofAt(x,y){if(!RIDX){RIDX=new Map();WD.b.forEach((b,i)=>{const f=b[0];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let k=0;k<f.length;k+=2){x0=Math.min(x0,f[k]);x1=Math.max(x1,f[k]);y0=Math.min(y0,f[k+1]);y1=Math.max(y1,f[k+1])}for(let gx=Math.floor(x0/40);gx<=Math.floor(x1/40);gx++)for(let gy=Math.floor(y0/40);gy<=Math.floor(y1/40);gy++){const k=gx+','+gy;if(!RIDX.has(k))RIDX.set(k,[]);RIDX.get(k).push(i)}})}
@@ -1808,6 +1818,10 @@ function render(f){const dt=f/60;tSec+=dt;seen=new Set();
     const two=pl.car&&TWO[pl.car.type];dannyM.visible=!pl.car||!!two;/* strict boolean: three.js only hides an object when visible === false, so undefined left the player standing where they got in */window.R3DBG&&(R3DBG.dannyVis=dannyM.visible,R3DBG.dannyPos=[dannyM.position.x/K,dannyM.position.z/K]);
     if(two){const c=pl.car;dannyM.position.set(c.x*K-Math.cos(c.a)*(c.type=='bike'?.1:.15),c.type=='scooter'?.25:.2,c.y*K-Math.sin(c.a)*(c.type=='bike'?.1:.15));dannyM.rotation.y=-c.a;animPerson(dannyM,0,dt,c.type!='scooter');if(c.type=='scooter')animPerson(dannyM,0,dt)}
     else if(!pl.car){const s=spd(pl,pl.x,pl.y,dt);dannyM.position.set(pl.x*K,(pl.z||0)+(pl.jz||0),pl.y*K);dannyM.rotation.y=-pl.a;animPerson(dannyM,s,dt);airPose(dannyM,pl.jz,false)}
+    /* you play as a fox: a bigger fox stands in for Danny's body (dannyM stays in the scene, hidden, because the parachute and tests read its position) */
+    {const show=dannyM.visible===true;if(!foxM){foxM=foxMesh();foxM.scale.setScalar(1.7);scene.add(foxM)}foxM.visible=show;dannyM.visible=false;
+     if(show){const mv=foxM.userData.lp?hyp(dannyM.position.x-foxM.userData.lp[0],dannyM.position.z-foxM.userData.lp[1])/Math.max(dt,.001):0;foxM.userData.lp=[dannyM.position.x,dannyM.position.z];
+      foxM.position.set(dannyM.position.x,dannyM.position.y,dannyM.position.z);foxM.rotation.y=dannyM.rotation.y;const sw=mv>.4&&!pl.car?Math.sin(tSec*(6+Math.min(mv,9)))*.6:0;foxM.userData.legs.forEach((l,i)=>l.rotation.z=(i==0||i==3?sw:-sw));foxM.position.y+=pl.car?.15:0}}
     chuteCanopy(dt);
     // peds, their dogs, specials
     peopleView();
@@ -1820,7 +1834,7 @@ function render(f){const dt=f/60;tSec+=dt;seen=new Set();
     if(typeof pack!='undefined'&&pack){for(const g of pack.dogs){const dm=ent(g,()=>dogMesh(g.col,g.big,g.patch)),ds=spd(g,g.x,g.y,dt);dm.position.set(g.x*K,0,g.y*K);dm.rotation.y=-g.a;animDog(dm,ds,dt,tSec)}
       if(hyp(pack.x-p.x,pack.y-p.y)<120&&pack.follow<=0){const pm=ent(pack.pin||(pack.pin={}),()=>pinSprite('🐾','#c8783a'));pm.position.set(pack.x*K,2.4+Math.sin(tSec*3)*.1,pack.y*K);pm.scale.set(.7,.7,1)}}
     for(const d of ducks){const m=ent(d,duckMesh);m.position.set(d.x*K,.05,d.y*K);m.rotation.y=-d.a}
-    paraStep(p,dt);critStep(p,dt);fxStep(dt);
+    paraStep(p,dt);critStep(p,dt);followStep(p,dt);fxStep(dt);
     trainStep(p,dt);
     for(const l of litter){const m=ent(l,litterMesh);m.position.set(l.x*K,.04,l.y*K)}
     if(window.keyItem){const k=window.keyItem,m=ent(k,keyMesh);m.position.set(k.x*K,.05,k.y*K);m.rotation.y=tSec;const pm=ent(k.pin||(k.pin={}),()=>pinSprite('🔑','#e8c020'));pm.position.set(k.x*K,1.5+Math.sin(tSec*3)*.1,k.y*K);pm.scale.set(.65,.65,1)}

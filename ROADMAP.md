@@ -405,3 +405,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## Play-test round 2026-12-07 (service road kerbs)
 - Service roads and car park aisles now have a thin kerb round the outside of their tarmac, with round ends at dead ends (`R3DBG.svcKerb`, about 52k vertices, +0.5% GPU buffers). On paving they read as flat black puddles before.
+
+## Fox player and fox followers (2026-12-07, Greg's request)
+- You play as a fox: `foxM` in r3d.js (a 1.7x `foxMesh()`) stands in for Danny's body, which stays hidden in the scene because the parachute and tests read its position.
+- Every 30 s of play one more fox joins and follows you (`followStep`, `FOXF`, `R3DBG.foxes`; capped at 40). `window.DBGFOXEVERY` shortens the interval for tests.
