@@ -396,3 +396,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## Benches by Bell's Cafe (2026-12-06, play-test round 56)
 - `lakeLife()` in r3d.js also puts up to three benches on open grass 7 to 12 m from Bell's Cafe, facing the tables (`R3DBG.bellBenches`).
+
+## Play-test round 2026-12-07 (night paving patch)
+- An unnamed 6.5 m service road (world3d `r[1253]`, ends in the paved court by Yalding Road, about [1498, 2098]) is now drawn as paving, not tarmac: it was a dark blob with a round end at night (`pv` flag in the `roads` map in r3d.js). Other short service stubs ending in plazas were not touched.

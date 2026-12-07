@@ -570,9 +570,9 @@ function build(WD){
   lakeLife();
   for(const f of WD.foot){const P=pl2(f);ribbon(bk('path',P[0][0],P[0][1]),P,2.2,.044,0,true)}
   const COB=new Set(['Shad Thames','Gainsford Street','Curlew Street','Maltby Street','Ropewalk','Horselydown Lane','Lucey Way']);
-  const roads=WD.r.map(r=>({p:pl2(r[0]),w:r[1]*K,c:r[2],nm:r[3]||'',cob:COB.has(r[3]),ow:r[4]||0,cyc:r[5]||0,pic:r[6]||0,bus:r[7]||0}));
+  const roads=WD.r.map((r,i)=>({pv:i==1253/* unnamed service stub that ends in the paved court by Yalding Road: drawn as paving, it was a dark blob with a round end at night */,p:pl2(r[0]),w:r[1]*K,c:r[2],nm:r[3]||'',cob:COB.has(r[3]),ow:r[4]||0,cyc:r[5]||0,pic:r[6]||0,bus:r[7]||0}));
   ROADSR=roads;
-  for(const r of roads){const b=r.p[0],pv=r.nm=='Thorburn Square'&&r.c=='pedestrian';/* the ways into the square are paved, not tarmac */ribbon(bk(pv?'plaza':r.cob?'cobble':'road',b[0],b[1]),r.p,r.w,pv?.046:r.cob?.052:.05,0,true)}
+  for(const r of roads){const b=r.p[0],pv=r.pv||(r.nm=='Thorburn Square'&&r.c=='pedestrian');/* the ways into the square are paved, not tarmac */ribbon(bk(pv?'plaza':r.cob?'cobble':'road',b[0],b[1]),r.p,r.w,pv?.046:r.cob?.052:.05,0,true)}
   /* road markings stop where they run into another road's carriageway (junction mouths), instead of carrying on across it */
   const RSEG=new Map(),RC=16,NOCUT=new Set(['pedestrian','track','footway','path','cycleway','steps','bridleway']);roads.forEach((r,ri)=>{if(NOCUT.has(r.c))return;const h=r.w/2;for(let i=0;i<r.p.length-1;i++){const [x0,z0]=r.p[i],[x1,z1]=r.p[i+1];for(let cx=Math.floor((Math.min(x0,x1)-h)/RC);cx<=Math.floor((Math.max(x0,x1)+h)/RC);cx++)for(let cz=Math.floor((Math.min(z0,z1)-h)/RC);cz<=Math.floor((Math.max(z0,z1)+h)/RC);cz++){const k=cx+','+cz;let L=RSEG.get(k);if(!L)RSEG.set(k,L=[]);L.push([ri,x0,z0,x1,z1,h])}}});
   /* which side of a one-way road (offsetLine's sign) faces a central reservation, if any: another one-way road running the opposite way alongside on the driver's right (traffic keeps left) for most of its length */
