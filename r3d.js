@@ -1289,7 +1289,8 @@ window.R3DBG={g:0,tries:0,TH,TERR};function places(){const V=VB();
     const tin=new THREE.Mesh(new THREE.ConeGeometry(2.1,2.8,4),new THREE.MeshPhongMaterial({color:0xd8dce2,specular:0xffffff,shininess:120,flatShading:true}));tin.position.set(X,10.9,Z);tin.rotation.y=PI/4;tin.castShadow=true;scene.add(tin);
     addBox(V,3,.55,3,X,.28,Z,'#c8b8a0');addBox(V,2.4,.06,2.4,X,.57,Z,'#5a90c0');
     for(const s of [-1,1]){const cx=X+s*7,cz=Z;for(const [a,b] of [[-3.5,-1.8],[3.5,-1.8],[-3.5,1.8],[3.5,1.8]])addBox(V,.25,3.2,.25,cx+a,1.6,cz+b,OAK);addBox(V,7.6,.15,4,cx,3.25,cz,OAK);addBox(V,7.6,.1,4.2,cx,3.4,cz,'#6a8aa8')}
-    for(let k=0;k<6;k++){const a=k/6*PI*2;addBox(V,1.6,.45,.6,X+Math.cos(a)*11,.23,Z+Math.sin(a)*11,'#b04a3a',-a)}
+    /* six slatted benches round the clock tower, facing it (they were plain red slabs that read as bricks on the paving): seat, back, two legs; people can sit on them */
+    for(let k=0;k<6;k++){const a=k/6*PI*2,bx=X+Math.cos(a)*11,bz=Z+Math.sin(a)*11,f=a+PI,ry=-f+PI/2;addBox(V,1.8,.08,.45,bx,.45,bz,'#8a6440',ry);addBox(V,1.8,.4,.06,bx-Math.cos(f)*.22,.7,bz-Math.sin(f)*.22,'#8a6440',ry);for(const s of [-.75,.75])addBox(V,.08,.45,.42,bx+Math.cos(ry)*s,.22,bz-Math.sin(ry)*s,'#2a2a2a',ry);BENCHES.push({x:bx/K,y:bz/K,a:f});window.R3DBG&&(R3DBG.blueBenches=(R3DBG.blueBenches||0)+1)}
     /* the Blue Market: two rows of gazebo stalls on the Market Place paving south of the clock tower, an aisle between them, a gap left at the zebra crossing.
        Same gazebo as the Maltby Street stalls; deterministic (no random calls, so the shared random stream is unchanged); marked solid so people walk round them */
     {const FLB=['#d8202a','#2a5ad8','#f0c030','#2fa86a','#e07a2a','#8a3ac8','#2aa0a8'],PRB=['#e8c040','#d84a2a','#7ab040','#f0e0c0','#c88a4a','#8a3a6a'],ux=1,uz=0,nx=0,nz=1,ry=0;let nb=0;

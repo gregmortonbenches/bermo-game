@@ -399,3 +399,6 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 
 ## Play-test round 2026-12-07 (night paving patch)
 - An unnamed 6.5 m service road (world3d `r[1253]`, ends in the paved court by Yalding Road, about [1498, 2098]) is now drawn as paving, not tarmac: it was a dark blob with a round end at night (`pv` flag in the `roads` map in r3d.js). Other short service stubs ending in plazas were not touched.
+
+## Play-test round 2026-12-07 (Blue Market benches)
+- The six red slabs ringed round the Blue clock tower are now slatted benches facing it (seat, back, legs) and are registered in `BENCHES` so people can sit (`R3DBG.blueBenches`).
