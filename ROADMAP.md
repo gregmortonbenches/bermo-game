@@ -413,3 +413,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Shop tags and water (2026-12-08, play-test round 63)
 - Shop name tags shrink within 14 m of the camera, so they no longer fill the view (Maltby Street).
 - Lake and river mirror the horizon colour at low viewing angles, with a faint glint on the ripple dashes (`skyOnWater` in r3d.js). No geometry or textures. Not checked on a phone.
+
+## Service-road kerbs and clad colours (2026-12-08)
+- The kerbs added on 7 Dec crossed the tarmac on sharp bends (e.g. the service road at about [1190,835] off Gainsford Street): they are now mitred and never drawn inside their own road.
+- Unnamed clad blocks get one of four wall tints (warm stone, buff, plain grey, soft blue-green) instead of one cold grey. These are art choices, not surveyed colours.
