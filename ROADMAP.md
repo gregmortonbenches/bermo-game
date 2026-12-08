@@ -417,3 +417,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Service-road kerbs and clad colours (2026-12-08)
 - The kerbs added on 7 Dec crossed the tarmac on sharp bends (e.g. the service road at about [1190,835] off Gainsford Street): they are now mitred and never drawn inside their own road.
 - Unnamed clad blocks get one of four wall tints (warm stone, buff, plain grey, soft blue-green) instead of one cold grey. These are art choices, not surveyed colours.
+
+## Golden-hour sky and Maltby arch front (2026-12-08, play-test round 65)
+- With a low sun the sky has a gold band above the rooftops (strongest on the sun side) under a bluer zenith (`SKYU.sg`/`gc`); it fades out just after sunset and under heavy cloud. Shader only.
+- The plain green arch bay is now a painted "COFFEE ROASTERS" front (invented name, texture only).
