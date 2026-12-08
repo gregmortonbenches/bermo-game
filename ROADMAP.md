@@ -421,3 +421,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Golden-hour sky and Maltby arch front (2026-12-08, play-test round 65)
 - With a low sun the sky has a gold band above the rooftops (strongest on the sun side) under a bluer zenith (`SKYU.sg`/`gc`); it fades out just after sunset and under heavy cloud. Shader only.
 - The plain green arch bay is now a painted "COFFEE ROASTERS" front (invented name, texture only).
+
+## Bandstand railing and zebra zigzags (2026-12-08, play-test round 66)
+- The Southwark Park bandstand's railing was solid panels centred on the posts, reading as a black box: now open railings along each side, brighter green, and a painted ceiling under the roof (r3d.js).
+- Zebra zigzags are separate strokes with small gaps instead of one continuous wobbly line.
