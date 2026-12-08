@@ -409,3 +409,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Fox player and fox followers (2026-12-07, Greg's request)
 - You play as a fox: `foxM` in r3d.js (a 1.7x `foxMesh()`) stands in for Danny's body, which stays hidden in the scene because the parachute and tests read its position.
 - Every 30 s of play one more fox joins and follows you (`followStep`, `FOXF`, `R3DBG.foxes`; capped at 40). `window.DBGFOXEVERY` shortens the interval for tests.
+
+## Shop tags and water (2026-12-08, play-test round 63)
+- Shop name tags shrink within 14 m of the camera, so they no longer fill the view (Maltby Street).
+- Lake and river mirror the horizon colour at low viewing angles, with a faint glint on the ripple dashes (`skyOnWater` in r3d.js). No geometry or textures. Not checked on a phone.

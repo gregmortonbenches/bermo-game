@@ -234,6 +234,14 @@ function lawnPatches(sh){terrPatch(sh);sh.vertexShader='varying vec2 vGW;\n'+sh.
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vGW;float gh_(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}float gn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh_(i),gh_(i+vec2(1,0)),f.x),mix(gh_(i+vec2(0,1)),gh_(i+vec2(1,1)),f.x),f.y);}').replace('#include <map_fragment>',`#include <map_fragment>
 {float a=gn_(vGW*.085)*.68+gn_(vGW*.27+31.7)*.32,b=gn_(mat2(.8,.6,-.6,.8)*vGW*.16+11.3);diffuseColor.rgb*=.8+.42*smoothstep(.25,.75,a);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.12,.72),.7*smoothstep(.62,.82,b));}`)}
 MAT.grass.onBeforeCompile=MAT.lawn.onBeforeCompile=lawnPatches;
+/* lake and river: from a low angle water mirrors the sky (the fog colour is the horizon colour at every hour), and its pale ripple dashes catch the light. No geometry or textures */
+const skyOnWater=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+  { float graze=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),4.0);
+    float glint=smoothstep(0.62,0.74,sampledDiffuseColor.g)*smoothstep(0.1,0.6,graze);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,graze*0.6)+fogColor*glint*0.22; }
+  #endif
+  #include <fog_fragment>`)};
+MAT.pond.onBeforeCompile=function(sh){terrPatch(sh);skyOnWater(sh)};MAT.water.onBeforeCompile=function(sh){skyOnWater(sh)/* noTerrain: the river stays level */};
 
 /* after dark the shop windows and doors light the street (between the step and the fascia) */
 function shopGlow(sh){terrPatch(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -1856,7 +1864,7 @@ function render(f){const dt=f/60;tSec+=dt;seen=new Set();
   if(started)for(const k in P){const q=P[k],d=hyp(q.x-p.x,q.y-p.y);const giv=!act&&MIS[S.mission]&&MIS[S.mission].g==k;const key=(giv?'g':'n')+k;
     if(d<(giv?420:250)){/* ordinary places drop their pin sooner: far ones were specks showing through walls */const pm=ent(PINS[key]||(PINS[key]={}),()=>pinSprite(q.ic,giv?'#ffb85c':q.c));const sc=cl(d*K*.045,1.1,4);pm.position.set(q.x*K,4.2+sc*.5+(giv?Math.abs(Math.sin(tSec*3))*.6:0),q.y*K);pm.scale.set(sc,sc,1);pm.material.opacity=giv?1:cl((d*K-8)/22,.35,1)/* fades a little close up, where the shop itself is in view */}}
   // shop name signs
-  if(started){const SP=[];for(const sh of D.shops){const d=hyp(sh[2]-p.x,sh[3]-p.y);if(d<50){if(FRONTED.has(sh)&&shopOpen(sh))continue;/* its own sign says who it is; shut shops keep the dimmed tag */let lv=0;for(const q of SP)if(hyp(q[0]-sh[2],q[1]-sh[3])<6)lv++;if(lv>2)continue;SP.push([sh[2],sh[3]]);const m=ent(sh,()=>{const s=textSprite(sh[0],sh[0]=='M. Manze'?'#1f5a3a':'rgba(20,16,36,.85)','#fff',.8);return s});m.position.set(sh[2]*K,3.5+lv*.95,sh[3]*K);m.material.transparent=true;m.material.opacity=shopOpen(sh)?1:.4}}}/* shops that share a spot (or nearly) stack their name tags instead of drawing on top of each other; at most 3 per spot */
+  if(started){const SP=[];for(const sh of D.shops){const d=hyp(sh[2]-p.x,sh[3]-p.y);if(d<50){if(FRONTED.has(sh)&&shopOpen(sh))continue;/* its own sign says who it is; shut shops keep the dimmed tag */let lv=0;for(const q of SP)if(hyp(q[0]-sh[2],q[1]-sh[3])<6)lv++;if(lv>2)continue;SP.push([sh[2],sh[3]]);const m=ent(sh,()=>{const s=textSprite(sh[0],sh[0]=='M. Manze'?'#1f5a3a':'rgba(20,16,36,.85)','#fff',.8);return s});const kt=cl(hyp(sh[2]*K-camera.position.x,sh[3]*K-camera.position.z)/14,.3,1);/* near the camera the tags shrink with distance, so they never grow past their size at 14 m */m.scale.set(m.material.map.userData.w/70*.8*kt,.8*kt,1);m.position.set(sh[2]*K,3.5+lv*.95*kt,sh[3]*K);m.material.transparent=true;m.material.opacity=shopOpen(sh)?1:.4}}}/* shops that share a spot (or nearly) stack their name tags instead of drawing on top of each other; at most 3 per spot */
   // targets
   const t=started&&act?act.tg:null;if(t){beacon=beacon||beaconMesh(0xffb85c);beacon.visible=true;beacon.position.set(t.x*K,20,t.y*K)}else if(beacon)beacon.visible=false;
   if(started&&dest){destBeacon=destBeacon||beaconMesh(0xff6fa5);destBeacon.visible=true;destBeacon.position.set(dest.x*K,20,dest.y*K)}else if(destBeacon)destBeacon.visible=false;
