@@ -1591,7 +1591,7 @@ function modernCar(V,L,l,w,col,kind){let roofC=col;{const c0=new THREE.Color(col
   for(const z of[1,-1])addBox(V,.14,.06,.16,cf-.12,top+.06,z*(w/2-.02),blk);
   const wr=suv?.39:.36;for(const [x,z] of [[l*.32,w/2-.12],[l*.32,-w/2+.12],[-l*.32,w/2-.12],[-l*.32,-w/2+.12]]){addWheel(V,wr,.27,x,wr,z,'#141418');addWheel(V,wr*.68,.29,x,wr,z,'#aeb3ba');addWheel(V,.08,.31,x,wr,z,'#2a2c30')}}
 /* the darkest traffic paints are drawn a few shades lighter, matching the parked cars: charcoal and navy read as black blobs against winter tarmac (the colour's name in the game is unchanged) */
-const CARLIFT={'#2a2c30':'#525a66','#1e2a4a':'#3a4c78','#2e4a7a':'#3a5a8c','#3a4048':'#4a505a','#7a1e22':'#8a262a'};
+const CARLIFT={'#2a2c30':'#5a626e','#1e2a4a':'#40568a','#2e4a7a':'#3a5a8c','#3a4048':'#4e545e','#7a1e22':'#8a262a','#16161c':'#34363e'};
 function vehGeo(type,col){const key=type+col;if(VCACHE.has(key))return VCACHE.get(key);const V=VB(),L=VB();let len=4.2;
   const glass='#26303e',tyre='#141418',wheel=(x,z,r=.36,w=.26)=>addWheel(V,r,w,x,r,z,tyre);
   if(type=='hatch'||type=='cab'){const l=type=='cab'?4.7:4.25,w=type=='cab'?1.9:1.82;len=l;modernCar(V,L,l,w,CARLIFT[col]||col,type=='cab'?'cab':(parseInt(col.slice(1,3),16)%3==0?'suv':'hatch'))}

@@ -429,3 +429,5 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Foxes behind the car, park paths (2026-12-09, play-test round 67)
 - Fox followers used to teleport into view every few seconds while driving, sometimes inside the car. They now run in a pack behind the vehicle and, if left behind, rejoin from off screen (`followStep`, `foxSeen`, `foxPath` in r3d.js). Measured in scripts, not played on a phone.
 - Park cycle and shared paths (`cycp`) use the gritty footpath texture in a warmer tone. No new geometry.
+
+2026-12-09 (play-test round): CARLIFT in r3d.js lifted a little further (dark navy, charcoal and black-cab paints) so cars stop sinking into wet tarmac.
