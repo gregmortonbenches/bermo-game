@@ -425,3 +425,7 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 ## Bandstand railing and zebra zigzags (2026-12-08, play-test round 66)
 - The Southwark Park bandstand's railing was solid panels centred on the posts, reading as a black box: now open railings along each side, brighter green, and a painted ceiling under the roof (r3d.js).
 - Zebra zigzags are separate strokes with small gaps instead of one continuous wobbly line.
+
+## Foxes behind the car, park paths (2026-12-09, play-test round 67)
+- Fox followers used to teleport into view every few seconds while driving, sometimes inside the car. They now run in a pack behind the vehicle and, if left behind, rejoin from off screen (`followStep`, `foxSeen`, `foxPath` in r3d.js). Measured in scripts, not played on a phone.
+- Park cycle and shared paths (`cycp`) use the gritty footpath texture in a warmer tone. No new geometry.
