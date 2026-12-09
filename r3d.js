@@ -203,7 +203,7 @@ function bark(sh){seeThru(sh);sh.vertexShader=sh.vertexShader.replace('#include 
 {float l_=dot(diffuseColor.rgb,vec3(.3,.6,.1));if(l_>.22){float near_=1.0-smoothstep(30.0,70.0,length(vViewPosition)),birch_=step(.58,l_);
  diffuseColor.rgb*=mix(vec3(.74,.72,.67),vec3(.8),birch_);
  if(birch_>.5)diffuseColor.rgb*=1.0-.72*near_*smoothstep(.62,.7,bkN(mod(vBk,289.0)*vec3(3.0,9.0,3.0)));
- else{float a_=bkN(mod(vBk,289.0)*vec3(4.5,2.2,4.5)),b_=bkN(mod(vBk,289.0)*vec3(7.0,4.0,7.0)+17.0);diffuseColor.rgb*=mix(vec3(1.0),vec3(.62,.65,.5),near_*smoothstep(.5,.57,a_));diffuseColor.rgb*=1.0+.22*near_*smoothstep(.62,.68,b_);}}}`)}
+ else{float a_=bkN(mod(vBk,289.0)*vec3(9.0,4.5,9.0)),b_=bkN(mod(vBk,289.0)*vec3(7.0,4.0,7.0)+17.0);diffuseColor.rgb*=mix(vec3(1.0),vec3(.8,.82,.7),near_*smoothstep(.46,.62,a_));diffuseColor.rgb*=1.0+.22*near_*smoothstep(.62,.68,b_);}}}`)}
 const M=o=>new THREE.MeshLambertMaterial(o),M2=o=>M({...o,side:THREE.DoubleSide}),PO=n=>({polygonOffset:true,polygonOffsetFactor:n,polygonOffsetUnits:n});
 // night windows: only the window panes glow (not the brick), and each window is on or off and warm or cool at random
 function litWindows(sh){terrPatch(sh);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');

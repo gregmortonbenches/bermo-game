@@ -431,3 +431,5 @@ The first terrain shader added the height to each mesh's local y, so rotated par
 - Park cycle and shared paths (`cycp`) use the gritty footpath texture in a warmer tone. No new geometry.
 
 2026-12-09 (play-test round): CARLIFT in r3d.js lifted a little further (dark navy, charcoal and black-cab paints) so cars stop sinking into wet tarmac.
+
+2026-12-09 (play-test round 69): plane-tree bark patches in r3d.js `bark()` are smaller and softer (were big hard-edged camouflage blotches close up). Shader only, no geometry.
